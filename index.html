@@ -79,6 +79,15 @@
     .pain-entry{padding:.7rem 0;border-bottom:1px solid var(--line)}.pain-entry:last-child{border:0}.bmi-svg{width:100%;height:auto;display:block;max-width:720px}.bmi-svg[hidden]{display:none}
     .lab-test-title{font-weight:700}.lab-test-date{display:block;color:var(--muted);font-size:.78rem}.lab-comparison{font-weight:650;font-size:.85rem}.lab-cell{min-width:100px}
     .trend-subheading{font-size:1rem;margin:1.2rem 0 .5rem;color:var(--navy)}
+    .year-groups{display:grid;gap:.7rem;margin-top:.5rem}
+    .year-group{border:1px solid var(--line);border-radius:.7rem;overflow:hidden;background:white}
+    .year-group summary{cursor:pointer;display:flex;align-items:center;gap:.8rem;justify-content:space-between;padding:.8rem .95rem;background:#f6f9fb;font-weight:750;list-style:none}
+    .year-group summary::-webkit-details-marker{display:none}
+    .year-group summary::after{content:"+";font-weight:800;color:var(--teal);font-size:1.1rem}
+    .year-group[open] summary::after{content:"−"}
+    .year-group summary:focus-visible{outline:3px solid #e8a540;outline-offset:-3px}
+    .year-group .table-wrap{padding:0 .5rem .5rem}
+    .year-count{font-size:.8rem;color:var(--muted);font-weight:500;margin-left:auto}
     @media(max-width:710px){.patient-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:710px){.cards{grid-template-columns:1fr}.brand{font-size:1.15rem}.status-pill{display:none}section{padding:1.1rem}}
     @media(prefers-reduced-motion:reduce){.cards>section,button{transition:none}html{scroll-behavior:auto}}
@@ -123,11 +132,11 @@
       <div class="filter-row"><label for="medication-filter">Status</label><select id="medication-filter"><option value="all">All</option><option value="active">Active</option><option value="inactive">Not active</option><option value="unknown">Unknown</option></select></div><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Medication order</th><th>Ordered</th><th>Status</th></tr></thead><tbody id="medications"></tbody></table></div><p class="muted" style="font-size:.78rem">Order status does not confirm whether medication is currently being taken.</p>
       </section><section><h2>Immunizations</h2>
       <div class="table-wrap"><table class="immunization-table"><thead><tr><th>Vaccine</th><th>Date</th><th>Status</th></tr></thead><tbody id="immunizations"></tbody></table></div>
-      </section><section><h2>Lab results</h2><p class="section-sub">Reference ranges are shown only when supplied by the health record. A result outside a range isn't a diagnosis.</p><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Test / Date</th><th>Result</th><th>Reference range</th><th>Comparison</th></tr></thead><tbody id="results"></tbody></table></div><p id="labs-note" class="muted" style="font-size:.8rem"></p><details><summary>Other recorded tests</summary><ul id="other-results"></ul></details></section><section><h2>Pain level</h2><div id="pain-display"></div></section></div>
-      <section id="bmi-section"><h2>BMI trends</h2><p class="section-sub">Historical BMI measurements (kg/m²)</p><div id="bmi-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bmi-chart" class="bmi-svg" viewBox="0 0 720 280" aria-label="BMI trend" role="img" hidden></svg></div><p id="bmi-chart-status" class="muted" role="status"></p><h3 class="trend-subheading">Recorded BMI readings</h3><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Recorded</th><th>BMI (kg/m²)</th></tr></thead><tbody id="bmi-history"></tbody></table></div></section><section id="trend-section"><h2>Blood pressure trends</h2><p class="section-sub">Historical readings from FHIR Observation resources (mmHg)</p>
+      </section><section><h2>Lab results</h2><p class="section-sub">Reference ranges are shown only when supplied by the health record. A result outside a range isn't a diagnosis.</p><div id="results" class="year-groups" aria-label="Laboratory results grouped by year"></div><p id="labs-note" class="muted" style="font-size:.8rem"></p><details><summary>Other recorded tests</summary><ul id="other-results"></ul></details></section><section><h2>Pain level</h2><div id="pain-display"></div></section></div>
+      <section id="bmi-section"><h2>BMI trends</h2><p class="section-sub">Historical BMI measurements (kg/m²)</p><div id="bmi-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bmi-chart" class="bmi-svg" viewBox="0 0 720 280" aria-label="BMI trend" role="img" hidden></svg></div><p id="bmi-chart-status" class="muted" role="status"></p><h3 class="trend-subheading">Recorded BMI readings</h3><div id="bmi-history" class="year-groups" aria-label="BMI readings grouped by year"></div></section><section id="trend-section"><h2>Blood pressure trends</h2><p class="section-sub">Historical readings from FHIR Observation resources (mmHg)</p>
         <div class="chart-legend" aria-hidden="true"><span><i class="swatch" style="background:#087f88"></i>Systolic</span><span><i class="swatch" style="background:#3267a8"></i>Diastolic</span></div>
         <div id="bp-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bp-chart" viewBox="0 0 720 280" role="img" aria-label="Blood pressure trend chart" hidden></svg></div>
-        <p class="muted" id="bp-chart-status" role="status">Loading available observations…</p><h3 class="trend-subheading">Recorded blood pressure readings</h3><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Recorded</th><th>Systolic</th><th>Diastolic</th></tr></thead><tbody id="bp-history"></tbody></table></div>
+        <p class="muted" id="bp-chart-status" role="status">Loading available observations…</p><h3 class="trend-subheading">Recorded blood pressure readings</h3><div id="bp-history" class="year-groups" aria-label="Blood pressure readings grouped by year"></div>
       </section>
       <section id="share-section">
         <h2>SMART Health Link</h2>
@@ -517,13 +526,39 @@
       dates.forEach((d,i)=>{const dot=add("circle",{cx:x(d,i),cy:y(d.v),r:5,fill:"#087f88",stroke:"white","stroke-width":2});const title=document.createElementNS(ns,"title");title.textContent=(formatFHIRDate(d.raw)||"Date not recorded")+": "+formatNumber(d.v)+" kg/m²";dot.append(title)});
       svg.removeAttribute("hidden");status.textContent=dates.length+" dated BMI observations displayed.";
     }
-    function showTrendRows(id,rows,width) {
-      const tbody=document.getElementById(id);tbody.replaceChildren();
-      if(!rows.length){
-        const cell=tbody.insertRow().insertCell();cell.colSpan=width;cell.textContent="No matching measurements found in the available records.";return;
-      }
-      rows.forEach(values=>{
-        const row=tbody.insertRow();values.forEach(value=>row.insertCell().textContent=value);
+    function yearForDate(date){
+      const parts=typeof date==="string"?date.split("/"):[];
+      return parts.length===3&&parts[2].length===4&&Number.isFinite(Number(parts[2]))?parts[2]:"Date not recorded";
+    }
+    function yearTable(id,records,headers,getDate,drawCells){
+      const root=document.getElementById(id);root.replaceChildren();
+      if(!records.length){const p=document.createElement("p");p.className="muted";p.textContent="No records available.";root.append(p);return}
+      const groups=new Map();
+      records.forEach(record=>{
+        const year=yearForDate(getDate(record));
+        if(!groups.has(year))groups.set(year,[]);
+        groups.get(year).push(record);
+      });
+      const sorted=[...groups].sort(([a],[b])=>a==="Date not recorded"?1:b==="Date not recorded"?-1:Number(b)-Number(a));
+      sorted.forEach(([year,items],i)=>{
+        const details=document.createElement("details");details.className="year-group";details.open=i===0;
+        const summary=document.createElement("summary");
+        const label=document.createElement("span");label.textContent=year;
+        const count=document.createElement("span");count.className="year-count";count.textContent=items.length+" "+(items.length===1?"record":"records");
+        summary.append(label,count);
+        const wrap=document.createElement("div");wrap.className="table-wrap";
+        const table=document.createElement("table");table.className="immunization-table";
+        const thead=document.createElement("thead"),row=document.createElement("tr");
+        headers.forEach(value=>{const th=document.createElement("th");th.textContent=value;row.append(th)});
+        thead.append(row);const tbody=document.createElement("tbody");
+        items.forEach(record=>{const tr=document.createElement("tr");drawCells(tr,record);tbody.append(tr)});
+        table.append(thead,tbody);wrap.append(table);details.append(summary,wrap);root.append(details);
+      });
+    }
+    function showTrendRows(id,rows,width){
+      const headers=width===2?["Recorded","BMI (kg/m²)"]:["Recorded","Systolic","Diastolic"];
+      yearTable(id,rows,headers,row=>row[0],(tr,row)=>{
+        row.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td)});
       });
     }
     function isBMIObservation(o){
@@ -576,22 +611,19 @@
     }
     function showLabResults(observations){
       const labs=observations.filter(isLabObservation),other=observations.filter(o=>!isLabObservation(o));
-      const body=document.getElementById("results");body.replaceChildren();
       const ordered=labs.slice().sort((a,b)=>(Date.parse(observationDate(b))||0)-(Date.parse(observationDate(a))||0));
-      if(!ordered.length){const c=body.insertRow().insertCell();c.colSpan=4;c.textContent="No laboratory results found in the available records."}
-      ordered.forEach(o=>{
-        const tr=body.insertRow();
-        const first=tr.insertCell(),name=document.createElement("span"),date=document.createElement("span");
+      yearTable("results",ordered,["Test / Date","Result","Reference range","Comparison"],o=>formatFHIRDate(observationDate(o)),(tr,o)=>{
+        const first=document.createElement("td"),name=document.createElement("span"),date=document.createElement("span");
         name.className="lab-test-title";name.textContent=friendlyLabName(o);
         date.className="lab-test-date";date.textContent=formatFHIRDate(observationDate(o))||"Date not recorded";
-        first.append(name,date);
-        const val=tr.insertCell();val.className="lab-cell";
-        val.textContent=measurementDisplay(o)||o.valueString||codeText(o.valueCodeableConcept)||"Not provided";
-        const ref=labReference(o);
-        tr.insertCell().textContent=ref.label;
-        const comp=tr.insertCell();comp.className="lab-comparison";comp.textContent=ref.comparison;
+        first.append(name,date);tr.append(first);
+        const result=document.createElement("td");result.className="lab-cell";
+        result.textContent=measurementDisplay(o)||o.valueString||codeText(o.valueCodeableConcept)||"Not provided";tr.append(result);
+        const ref=labReference(o),range=document.createElement("td");range.textContent=ref.label;tr.append(range);
+        const comp=document.createElement("td");comp.className="lab-comparison";comp.textContent=ref.comparison;tr.append(comp);
       });
-      const list=document.getElementById("other-results");fillList("other-results",other,resultLine);
+      if(!ordered.length)document.getElementById("results").firstChild.textContent="No laboratory results found in the available records.";
+      fillList("other-results",other,resultLine);
       document.getElementById("labs-note").textContent="Reference ranges can differ by laboratory and patient. Only ranges provided in FHIR records are used here.";
     }
     function formatNumber(v){return Number(v).toFixed(1)}
