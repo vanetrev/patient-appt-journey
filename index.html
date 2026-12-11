@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>My Health Snapshot | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -16,11 +16,54 @@
     .error { color: #8a1f1f; }
     .muted { color: #444; }
     #qr { display: none; margin-top: 0.75rem; }
+  
+    :root {color-scheme:light;--navy:#172f4b;--teal:#087f88;--soft:#e8f7f6;--line:#dce7ec;--muted:#5b6e7d}
+    * {box-sizing:border-box}
+    html {scroll-behavior:smooth}
+    body {margin:0;max-width:none;padding:0;background:#f3f7fa;color:var(--navy);font:1rem/1.55 system-ui,-apple-system,sans-serif}
+    main {max-width:1180px;margin:0 auto;padding:1.5rem clamp(1rem,3.5vw,2.5rem) 3rem}
+    .topbar {display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0 0 1.4rem;border-bottom:1px solid var(--line)}
+    .brand {font-weight:800;letter-spacing:-.03em;font-size:1.45rem}
+    .brand-icon {display:inline-flex;width:2.25rem;height:2.25rem;background:var(--teal);color:white;align-items:center;justify-content:center;border-radius:.7rem;margin-right:.5rem}
+    .status-pill {background:var(--soft);color:#075e63;border-radius:2rem;padding:.35rem .85rem;font-weight:700;font-size:.8rem}
+    .hero {background:linear-gradient(110deg,#172f4b,#11687b);border-radius:1.1rem;padding:clamp(1.4rem,4vw,2.5rem);color:white;margin:1.5rem 0}
+    .hero h1 {font-size:clamp(1.7rem,4vw,2.5rem);letter-spacing:-.04em;margin:.1rem 0 .4rem}
+    .hero p {color:#dceff3;margin:.2rem 0}
+    .eyebrow {text-transform:uppercase;letter-spacing:.14em;font-size:.72rem;font-weight:750}
+    section {margin-top:1rem;padding:1.2rem 1.4rem;background:white;border:1px solid var(--line);border-radius:1rem;box-shadow:0 7px 26px rgba(21,55,75,.045)}
+    section section {box-shadow:none}
+    h2 {font-size:1.16rem;letter-spacing:-.025em;color:var(--navy);margin:0 0 .85rem}
+    .nav {display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
+    .nav a {display:inline-flex;align-items:center;min-height:2.4rem;padding:.45rem .8rem;border-radius:.6rem;text-decoration:none;color:var(--navy);font-weight:650}
+    .nav a:first-child {background:var(--soft);color:#075e63}
+    .cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+    .cards>section {margin:0;transition:transform .18s,box-shadow .18s}
+    .cards>section:hover {transform:translateY(-2px);box-shadow:0 10px 30px rgba(21,55,75,.1)}
+    ul {margin:.4rem 0 0;padding-left:1.2rem}
+    li {padding:.32rem 0;border-bottom:1px solid #edf2f4;overflow-wrap:anywhere}
+    li:last-child {border-bottom:0}
+    #identity {font-size:1.12rem;font-weight:650}
+    .section-sub {color:var(--muted);font-size:.87rem;margin:-.4rem 0 1rem}
+    .chart-legend {display:flex;gap:1.2rem;flex-wrap:wrap;color:var(--muted);font-size:.85rem}
+    .swatch {display:inline-block;height:.7rem;width:.7rem;border-radius:50%;margin-right:.4rem}
+    .chart-holder {overflow-x:auto;margin-top:.7rem}
+    #bp-chart {width:100%;min-width:320px;height:auto;display:block}
+    #bp-chart[hidden] {display:none}
+    .muted {color:var(--muted)}
+    .btn,button {border:0;border-radius:.6rem;background:var(--teal);color:white;padding:.7rem 1.15rem;font-weight:700;cursor:pointer;transition:filter .2s}
+    button:hover {filter:brightness(.91)}
+    button:focus-visible,a:focus-visible {outline:3px solid #e8a540;outline-offset:3px}
+    textarea {width:100%;min-height:5rem;border:1px solid var(--line);border-radius:.6rem;padding:.7rem}
+    #qr {background:white;display:none;width:max-content;max-width:100%;padding:1rem;border:1px solid var(--line);border-radius:.75rem}
+    .error {color:#a32626}
+    @media(max-width:710px){.cards{grid-template-columns:1fr}.brand{font-size:1.15rem}.status-pill{display:none}section{padding:1.1rem}}
+    @media(prefers-reduced-motion:reduce){.cards>section,button{transition:none}html{scroll-behavior:auto}}
   </style>
 </head>
 <body>
   <main>
-    <h1>My summary</h1>
+    <header class="topbar"><div class="brand"><span class="brand-icon" aria-hidden="true">✚</span>My Health Snapshot</div><span class="status-pill">SMART on FHIR • Sandbox</span></header>
+    <div class="hero"><span class="eyebrow">Your health, at a glance</span><h1>My Health Snapshot</h1><p id="greeting">A clear view of the medical information available in your record.</p></div>
 
     <section id="signed-out">
       <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
@@ -31,21 +74,25 @@
     </section>
 
     <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
-
-      <h2>Problems</h2>
+      <nav class="nav" aria-label="Dashboard navigation"><a href="#patient-section">Overview</a><a href="#record-sections">Health Records</a><a href="#trend-section">Trends</a><a href="#share-section">Share</a></nav>
+      <section id="patient-section"><h2>Patient overview</h2><p id="identity"></p></section>
+      <div class="cards" id="record-sections">
+      <section><h2>Problems</h2>
       <ul id="problems"></ul>
-      <h2>Allergies</h2>
+      </section><section><h2>Allergies</h2>
       <ul id="allergies"></ul>
-      <h2>Medications</h2>
+      </section><section><h2>Medications</h2>
       <ul id="medications"></ul>
-      <h2>Immunizations</h2>
+      </section><section><h2>Immunizations</h2>
       <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
-
-      <section>
+      </section><section><h2>Results</h2>
+      <ul id="results"></ul></section></div>
+      <section id="trend-section"><h2>Blood pressure trends</h2><p class="section-sub">Historical readings from FHIR Observation resources (mmHg)</p>
+        <div class="chart-legend" aria-hidden="true"><span><i class="swatch" style="background:#087f88"></i>Systolic</span><span><i class="swatch" style="background:#3267a8"></i>Diastolic</span></div>
+        <div class="chart-holder"><svg id="bp-chart" viewBox="0 0 720 280" role="img" aria-label="Blood pressure trend chart" hidden></svg></div>
+        <p class="muted" id="bp-chart-status" role="status">Loading available observations…</p>
+      </section>
+      <section id="share-section">
         <h2>SMART Health Link</h2>
         <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
         <p><button id="share" type="button">Create health link</button></p>
@@ -119,6 +166,7 @@
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
       var patient = data.patient;
+      document.getElementById("greeting").textContent = "Welcome, " + formatName(patient) + ". Explore your available record information below.";
       document.getElementById("identity").textContent = [
         formatName(patient),
         patient.gender || "gender not recorded",
@@ -130,6 +178,74 @@
       fillList("medications", data.medications, medicationName);
       fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
       fillList("results", data.results, resultLine);
+      renderBloodPressureTrend(data.results);
+    }
+
+
+    // Builds an SVG line chart only from dated, numeric FHIR Observation measurements.
+    // A real historical trend requires at least two paired systolic/diastolic readings.
+    function renderBloodPressureTrend(observations) {
+      const chart = document.getElementById("bp-chart");
+      const message = document.getElementById("bp-chart-status");
+      const paired = [];
+      const singles = new Map();
+      const hasCode = (item,code) => (item.code?.coding||[]).some(c => c.system==="http://loinc.org" && c.code===code);
+      observations.forEach(obs => {
+        const raw=obs.effectiveDateTime || obs.issued;
+        const when=raw && Date.parse(raw);
+        if (!Number.isFinite(when)) return;
+        const panel=hasCode(obs,"85354-9") || hasCode(obs,"55284-4");
+        if(panel) {
+          const sys=obs.component?.find(c=>hasCode(c,"8480-6"))?.valueQuantity?.value;
+          const dia=obs.component?.find(c=>hasCode(c,"8462-4"))?.valueQuantity?.value;
+          if(Number.isFinite(sys)&&Number.isFinite(dia)) paired.push({t:when,sys,dia});
+        } else if(hasCode(obs,"8480-6")||hasCode(obs,"8462-4")) {
+          const item=singles.get(raw)||{t:when};
+          const v=obs.valueQuantity?.value;
+          if(Number.isFinite(v)) {
+            if(hasCode(obs,"8480-6")) item.sys=v;
+            if(hasCode(obs,"8462-4")) item.dia=v;
+          }
+          singles.set(raw,item);
+        }
+      });
+      singles.forEach(p=>{if(Number.isFinite(p.sys)&&Number.isFinite(p.dia))paired.push(p)});
+      const data=[...new Map(paired.map(p=>[p.t+"|"+p.sys+"|"+p.dia,p])).values()].sort((a,b)=>a.t-b.t);
+      chart.replaceChildren();chart.hidden=true;
+      if(data.length<2){message.textContent="Not enough historical data to display a trend.";return}
+      const NS="http://www.w3.org/2000/svg", w=720,h=280,l=50,r=18,top=18,bottom=46;
+      const all=data.flatMap(p=>[p.sys,p.dia]);
+      const low=Math.floor((Math.min(...all)-8)/10)*10,high=Math.ceil((Math.max(...all)+8)/10)*10;
+      const t0=data[0].t,t1=data[data.length-1].t;
+      const x=(p,i)=>l+((t0===t1?i/(data.length-1):(p.t-t0)/(t1-t0))*(w-l-r));
+      const y=v=>top+(high-v)/(high-low)*(h-top-bottom);
+      function el(tag,attrs,label) {
+        const n=document.createElementNS(NS,tag);
+        Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));
+        if(label!==undefined)n.textContent=label;
+        chart.appendChild(n);return n;
+      }
+      for(let i=0;i<=4;i++){
+        const val=low+(high-low)*i/4, yy=y(val);
+        el("line",{x1:l,y1:yy,x2:w-r,y2:yy,stroke:"#e2ebee"});
+        el("text",{x:l-9,y:yy+4,"text-anchor":"end",fill:"#607484","font-size":12},String(Math.round(val)));
+      }
+      [...new Set([0,Math.floor((data.length-1)/2),data.length-1])].forEach(i=>{
+        const d=data[i];
+        el("text",{x:x(d,i),y:h-14,"text-anchor":"middle",fill:"#607484","font-size":12},
+          new Date(d.t).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}));
+      });
+      [["sys","#087f88","Systolic"],["dia","#3267a8","Diastolic"]].forEach(([key,color,label])=>{
+        el("polyline",{points:data.map((d,i)=>x(d,i)+","+y(d[key])).join(" "),fill:"none",stroke:color,"stroke-width":3,"stroke-linejoin":"round"});
+        data.forEach((d,i)=>{
+          const c=el("circle",{cx:x(d,i),cy:y(d[key]),r:4,fill:color,stroke:"#fff","stroke-width":1});
+          const t=document.createElementNS(NS,"title");
+          t.textContent=new Date(d.t).toLocaleDateString("en-US")+" — "+label+": "+d[key]+" mmHg";c.appendChild(t);
+        });
+      });
+      chart.setAttribute("aria-label","Blood pressure history chart with "+data.length+" measured readings, systolic and diastolic in mmHg.");
+      chart.hidden=false;
+      message.textContent=data.length+" historical paired readings from the FHIR sandbox.";
     }
 
     function fillList(id, items, label) {
