@@ -77,6 +77,7 @@
     .patient-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}.patient-fact{border:1px solid var(--line);border-radius:.7rem;padding:.7rem;min-width:0}.patient-fact span{display:block;color:var(--muted);font-size:.75rem}.patient-fact strong{display:block;overflow-wrap:anywhere}
     .filter-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin:0 0 .6rem}.filter-row select{padding:.4rem;border:1px solid var(--line);border-radius:.5rem;background:white;color:var(--navy);font:inherit}
     .pain-entry{padding:.7rem 0;border-bottom:1px solid var(--line)}.pain-entry:last-child{border:0}.bmi-svg{width:100%;height:auto;display:block;max-width:720px}.bmi-svg[hidden]{display:none}
+    .lab-test-title{font-weight:700}.lab-test-date{display:block;color:var(--muted);font-size:.78rem}.lab-comparison{font-weight:650;font-size:.85rem}.lab-cell{min-width:100px}
     @media(max-width:710px){.patient-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:710px){.cards{grid-template-columns:1fr}.brand{font-size:1.15rem}.status-pill{display:none}section{padding:1.1rem}}
     @media(prefers-reduced-motion:reduce){.cards>section,button{transition:none}html{scroll-behavior:auto}}
@@ -121,8 +122,7 @@
       <div class="filter-row"><label for="medication-filter">Status</label><select id="medication-filter"><option value="all">All</option><option value="active">Active</option><option value="inactive">Not active</option><option value="unknown">Unknown</option></select></div><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Medication order</th><th>Ordered</th><th>Status</th></tr></thead><tbody id="medications"></tbody></table></div><p class="muted" style="font-size:.78rem">Order status does not confirm whether medication is currently being taken.</p>
       </section><section><h2>Immunizations</h2>
       <div class="table-wrap"><table class="immunization-table"><thead><tr><th>Vaccine</th><th>Date</th><th>Status</th></tr></thead><tbody id="immunizations"></tbody></table></div>
-      </section><section><h2>Results</h2>
-      <ul id="results"></ul></section><section><h2>Pain level</h2><div id="pain-display"></div></section></div>
+      </section><section><h2>Lab results</h2><p class="section-sub">Reference ranges are shown only when supplied by the health record. A result outside a range isn't a diagnosis.</p><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Test / Date</th><th>Result</th><th>Reference range</th><th>Comparison</th></tr></thead><tbody id="results"></tbody></table></div><p id="labs-note" class="muted" style="font-size:.8rem"></p><details><summary>Other recorded tests</summary><ul id="other-results"></ul></details></section><section><h2>Pain level</h2><div id="pain-display"></div></section></div>
       <section id="bmi-section"><h2>BMI trends</h2><p class="section-sub">Historical BMI measurements (kg/m²)</p><div id="bmi-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bmi-chart" class="bmi-svg" viewBox="0 0 720 280" aria-label="BMI trend" role="img" hidden></svg></div><p id="bmi-chart-status" class="muted" role="status"></p></section><section id="trend-section"><h2>Blood pressure trends</h2><p class="section-sub">Historical readings from FHIR Observation resources (mmHg)</p>
         <div class="chart-legend" aria-hidden="true"><span><i class="swatch" style="background:#087f88"></i>Systolic</span><span><i class="swatch" style="background:#3267a8"></i>Diastolic</span></div>
         <div id="bp-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bp-chart" viewBox="0 0 720 280" role="img" aria-label="Blood pressure trend chart" hidden></svg></div>
@@ -190,12 +190,22 @@
       });
     }
 
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
+    // Collect paginated FHIR results instead of stopping at the first 20 observations.
+    // A hard limit of 10 pages protects the client from unbounded searches.
+    async function search(client,type,patientId) {
+      const results=[],seen=new Set();
+      let next=type+"?patient="+encodeURIComponent(patientId)+"&_count=100",page=0;
+      while(next&&page<10){
+        if(seen.has(next))throw new Error("FHIR server returned repeated pagination link for "+type);
+        seen.add(next);
+        const bundle=await client.request(next);
+        if(bundle?.resourceType!=="Bundle")throw new Error("Unexpected FHIR response for "+type);
+        results.push(...(bundle.entry||[]).map(e=>e.resource).filter(Boolean));
+        next=(bundle.link||[]).find(l=>l.relation==="next")?.url||null;
+        page++;
+      }
+      if(next)console.warn("Only first 10 pages were retrieved for "+type);
+      return results;
     }
 
     function showSummary(data) {
@@ -212,7 +222,7 @@
       fillList("allergies",data.allergies,item=>codeText(item.code));
       showImmunizations(data.immunizations);
       const excluded=new Set(["39156-5","89270-3","8302-2","8306-3","29463-7","3141-9","85354-9","55284-4","8480-6","8462-4"]);
-      fillList("results",obs.filter(o=>!isPainObservation(o)&&!codesOf(o).some(c=>excluded.has(c))),resultLine);
+      showLabResults(obs.filter(o=>!isPainObservation(o)&&!codesOf(o).some(c=>excluded.has(c))));
       renderPainScale(obs);renderBMITrend(obs);renderBloodPressureTrend(obs);
     }
 
@@ -224,9 +234,9 @@
       const paired = [];
       const undated = [];
       const singles = new Map();
-      const hasCode = (item,code) => (item.code?.coding||[]).some(c => c.system==="http://loinc.org" && c.code===code);
+      const hasCode = (item,code) => (item.code?.coding||[]).some(c => c.code===code);
       observations.forEach(obs => {
-        const raw=obs.effectiveDateTime || obs.issued;
+        const raw=observationDate(obs);
         const when=raw && Date.parse(raw);
 
         const panel=hasCode(obs,"85354-9") || hasCode(obs,"55284-4");
@@ -436,7 +446,7 @@
     }
 
     function capitalize(s){return typeof s==="string"&&s?s[0].toUpperCase()+s.slice(1):""}
-    function latestObservation(obs,codes){return obs.filter(o=>o.status!=="entered-in-error"&&o.valueQuantity?.value!=null&&Number.isFinite(Number(o.valueQuantity.value))&&codesOf(o).some(c=>codes.includes(c))).sort((a,b)=>(Date.parse(b.effectiveDateTime||b.issued)||0)-(Date.parse(a.effectiveDateTime||a.issued)||0))[0]}
+    function latestObservation(obs,codes){return obs.filter(o=>o.status!=="entered-in-error"&&o.valueQuantity?.value!=null&&Number.isFinite(Number(o.valueQuantity.value))&&codesOf(o).some(c=>codes.includes(c))).sort((a,b)=>(Date.parse(observationDate(b))||0)-(Date.parse(observationDate(a))||0))[0]}
     function groupStatus(code){
       const v=(code||"").toLowerCase();
       if(["active","recurrence","relapse"].includes(v))return{group:"active",label:capitalize(v)};
@@ -470,7 +480,7 @@
       const svg=document.getElementById("bmi-chart"),card=document.getElementById("bmi-reading"),status=document.getElementById("bmi-chart-status");
       svg.replaceChildren();svg.hidden=true;card.hidden=true;
       const samples=obs.filter(o=>o.status!=="entered-in-error"&&o.valueQuantity?.value!=null&&codesOf(o).some(c=>["39156-5","89270-3"].includes(c))&&Number.isFinite(Number(o.valueQuantity.value)))
-        .map(o=>({v:Number(o.valueQuantity.value),raw:o.effectiveDateTime||o.issued,t:Date.parse(o.effectiveDateTime||o.issued)}));
+        .map(o=>({v:Number(o.valueQuantity.value),raw:observationDate(o),t:Date.parse(observationDate(o))}));
       if(!samples.length){status.textContent="No recorded BMI measurements available.";return}
       const dates=samples.filter(o=>Number.isFinite(o.t)).sort((a,b)=>a.t-b.t);
       if(dates.length<2){
@@ -490,6 +500,68 @@
       dates.forEach((d,i)=>{const dot=add("circle",{cx:x(d,i),cy:y(d.v),r:5,fill:"#087f88",stroke:"white","stroke-width":2});const title=document.createElementNS(ns,"title");title.textContent=(formatFHIRDate(d.raw)||"Date not recorded")+": "+formatNumber(d.v)+" kg/m²";dot.append(title)});
       svg.hidden=false;status.textContent=dates.length+" dated BMI observations displayed.";
     }
+    function observationDate(o){
+      return o.effectiveDateTime||o.effectiveInstant||o.effectivePeriod?.start||o.effectivePeriod?.end||o.issued||"";
+    }
+    const patientFriendlyLabs={
+      "2345-7":"Blood glucose (blood sugar)","2339-0":"Blood glucose (blood sugar)","718-7":"Hemoglobin",
+      "4544-3":"Hematocrit","6690-2":"White blood cell count","789-8":"Red blood cell count",
+      "777-3":"Platelet count","2160-0":"Creatinine (kidney function)","3094-0":"Blood urea nitrogen (BUN)",
+      "2951-2":"Sodium","2823-3":"Potassium","2075-0":"Chloride","2028-9":"Carbon dioxide (CO₂)",
+      "17861-6":"Calcium","1742-6":"ALT (liver enzyme)","1920-8":"AST (liver enzyme)",
+      "1975-2":"Bilirubin","2085-9":"HDL cholesterol","13457-7":"LDL cholesterol",
+      "2093-3":"Total cholesterol","2571-8":"Triglycerides","4548-4":"Hemoglobin A1c (average blood sugar)"
+    };
+    function isLabObservation(o){
+      return (o.category||[]).some(cat=>(cat.coding||[]).some(c=>c.code==="laboratory"))||
+         codesOf(o).some(c=>Object.hasOwn(patientFriendlyLabs,c));
+    }
+    function friendlyLabName(o){
+      const code=codesOf(o).find(c=>Object.hasOwn(patientFriendlyLabs,c));
+      return code?patientFriendlyLabs[code]:(codeText(o.code)||"Lab test");
+    }
+    function labReference(o){
+      const refs=o.referenceRange||[];
+      if(!refs.length)return{label:"Not provided",comparison:"Not available"};
+      // Do not combine multiple patient-specific reference ranges or guess their applicability.
+      if(refs.length!==1)return{label:"Multiple ranges in record",comparison:"Review source record"};
+      const r=refs[0],q=o.valueQuantity;
+      const bounds=[r.low,r.high].filter(x=>x&&x.value!=null);
+      const sameUnit=x=>!x||((x.code||x.unit||"").toLowerCase()===(q?.code||q?.unit||"").toLowerCase());
+      if(!q||q.value==null||!Number.isFinite(Number(q.value))||!bounds.every(sameUnit)){
+        return{label:r.text||"See source record",comparison:"Not comparable"};
+      }
+      const name=boundary=>measurementDisplay({...o,valueQuantity:{...q,value:boundary.value}});
+      const parts=[];
+      if(r.low?.value!=null)parts.push(name(r.low));
+      if(r.high?.value!=null)parts.push(name(r.high));
+      const label=parts.length===2?parts[0]+" to "+parts[1]:
+        parts.length===1?(r.low?"At least ":"Up to ")+parts[0]:(r.text||"Not provided");
+      const n=Number(q.value);
+      const outsideLow=r.low?.value!=null&&n<Number(r.low.value);
+      const outsideHigh=r.high?.value!=null&&n>Number(r.high.value);
+      return{label,comparison:outsideLow?"Below supplied range":outsideHigh?"Above supplied range":bounds.length?"Within supplied range":"Not available"};
+    }
+    function showLabResults(observations){
+      const labs=observations.filter(isLabObservation),other=observations.filter(o=>!isLabObservation(o));
+      const body=document.getElementById("results");body.replaceChildren();
+      const ordered=labs.slice().sort((a,b)=>(Date.parse(observationDate(b))||0)-(Date.parse(observationDate(a))||0));
+      if(!ordered.length){const c=body.insertRow().insertCell();c.colSpan=4;c.textContent="No laboratory results found in the available records."}
+      ordered.forEach(o=>{
+        const tr=body.insertRow();
+        const first=tr.insertCell(),name=document.createElement("span"),date=document.createElement("span");
+        name.className="lab-test-title";name.textContent=friendlyLabName(o);
+        date.className="lab-test-date";date.textContent=formatFHIRDate(observationDate(o))||"Date not recorded";
+        first.append(name,date);
+        const val=tr.insertCell();val.className="lab-cell";
+        val.textContent=measurementDisplay(o)||o.valueString||codeText(o.valueCodeableConcept)||"Not provided";
+        const ref=labReference(o);
+        tr.insertCell().textContent=ref.label;
+        const comp=tr.insertCell();comp.className="lab-comparison";comp.textContent=ref.comparison;
+      });
+      const list=document.getElementById("other-results");fillList("other-results",other,resultLine);
+      document.getElementById("labs-note").textContent="Reference ranges can differ by laboratory and patient. Only ranges provided in FHIR records are used here.";
+    }
     function formatNumber(v){return Number(v).toFixed(1)}
     function formatFHIRDate(s){const m=typeof s==="string"&&s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[2]+"/"+m[3]+"/"+m[1]:""}
     function codesOf(o){return(o.code?.coding||[]).map(c=>c.code)}
@@ -505,12 +577,12 @@
     }
     function renderPainScale(observations){
       const root=document.getElementById("pain-display");root.replaceChildren();
-      const matches=observations.filter(o=>o.status!=="entered-in-error"&&isPainObservation(o)).sort((a,b)=>(Date.parse(b.effectiveDateTime||b.issued)||0)-(Date.parse(a.effectiveDateTime||a.issued)||0));
+      const matches=observations.filter(o=>o.status!=="entered-in-error"&&isPainObservation(o)).sort((a,b)=>(Date.parse(observationDate(b))||0)-(Date.parse(observationDate(a))||0));
       if(!matches.length){root.textContent="No recorded numeric pain assessment available.";return}
       matches.forEach(o=>{
         const n=Number(o.valueQuantity.value),block=document.createElement("div");block.className="pain-entry";
         const title=document.createElement("div");title.className="pain-title";
-        const date=document.createElement("strong");date.textContent=formatFHIRDate(o.effectiveDateTime||o.issued)||"Date not recorded";
+        const date=document.createElement("strong");date.textContent=formatFHIRDate(observationDate(o))||"Date not recorded";
         const score=document.createElement("strong");score.textContent=formatNumber(n)+"/10";title.append(date,score);
         const track=document.createElement("div");track.className="pain-track";track.setAttribute("role","img");track.setAttribute("aria-label","Recorded pain score "+formatNumber(n)+" out of 10");
         const marker=document.createElement("span");marker.className="pain-marker";marker.style.left=(n*10)+"%";track.append(marker);
