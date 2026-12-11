@@ -59,6 +59,21 @@
     .table-wrap{overflow-x:auto}.immunization-table{width:100%;border-collapse:collapse;font-size:.9rem}.immunization-table th,.immunization-table td{border-bottom:1px solid var(--line);padding:.65rem .4rem;text-align:left;vertical-align:top}.immunization-table th{color:var(--muted)}
     .bp-reading{padding:1rem;background:var(--soft);border-radius:.8rem;margin:1rem 0}.bp-value{font-size:2rem;font-weight:800}
     .pain-track{height:14px;margin:1.2rem 11px .4rem;border-radius:20px;background:linear-gradient(90deg,#18a67f,#f4c34f 45%,#d64a4a);position:relative}.pain-marker{position:absolute;top:50%;width:21px;height:21px;border-radius:50%;border:3px solid var(--navy);background:white;transform:translate(-50%,-50%)}.pain-labels,.pain-title{display:flex;justify-content:space-between;gap:.5rem}.pain-labels{font-size:.8rem;color:var(--muted)}
+    .journey-head{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap}
+    .demo-pill{background:#fff3dc;color:#784a00;border:1px solid #e7c88d;border-radius:99px;padding:.28rem .75rem;font-weight:750;font-size:.78rem}
+    .journey-demo-note{background:#fffaf1;border-left:4px solid #dcac52;border-radius:.4rem;padding:.75rem 1rem;margin:.8rem 0;color:#654d28;font-size:.9rem}
+    .journey-steps{list-style:none;margin:1rem 0 0;padding:0}
+    .journey-steps li{position:relative;margin:0 0 0 .7rem;padding:0 0 1.15rem 1.5rem;border:0;border-left:2px solid #d9e5ea;overflow-wrap:normal}
+    .journey-steps li:last-child{border-left-color:transparent;padding-bottom:0}
+    .journey-steps li::before{content:"";position:absolute;left:-.45rem;top:.25rem;width:.75rem;height:.75rem;border-radius:50%;background:white;border:2px solid #9eb1bf}
+    .journey-steps li.completed::before{background:var(--teal);border-color:var(--teal)}
+    .journey-steps li.active::before{background:#e6b950;border-color:#9c721f}
+    .journey-steps summary{cursor:pointer;list-style:none;font-weight:750}
+    .journey-steps summary::-webkit-details-marker{display:none}
+    .journey-steps summary::after{content:"  +";color:var(--teal);font-weight:900}
+    .journey-steps details[open] summary::after{content:"  −"}
+    .journey-time{font-size:.84rem;color:var(--muted);margin:.15rem 0 .25rem}
+    .journey-steps details p:last-child{color:var(--muted);font-size:.86rem;margin:.45rem 0 0}
     @media(max-width:710px){.cards{grid-template-columns:1fr}.brand{font-size:1.15rem}.status-pill{display:none}section{padding:1.1rem}}
     @media(prefers-reduced-motion:reduce){.cards>section,button{transition:none}html{scroll-behavior:auto}}
   </style>
@@ -77,8 +92,22 @@
     </section>
 
     <section id="record" hidden>
-      <nav class="nav" aria-label="Dashboard navigation"><a href="#patient-section">Overview</a><a href="#record-sections">Health Records</a><a href="#trend-section">Trends</a><a href="#share-section">Share</a></nav>
+      <nav class="nav" aria-label="Dashboard navigation"><a href="#patient-section">Overview</a><a href="#journey-section">Appointment Journey</a><a href="#record-sections">Health Records</a><a href="#trend-section">Trends</a><a href="#share-section">Share</a></nav>
       <section id="patient-section"><h2>Patient overview</h2><p id="identity"></p></section>
+      <section id="journey-section" aria-labelledby="journey-heading">
+        <div class="journey-head"><h2 id="journey-heading">Patient Appointment Journey</h2><span class="demo-pill">Concept demonstration — fictional data</span></div>
+        <p class="section-sub">A caregiver-friendly view of an imaging appointment, from check-in through check-out.</p>
+        <p class="journey-demo-note"><strong>Demonstration only:</strong> The visit and all milestones below are made-up examples, not this patient's actual appointments or real-time hospital status. Appointment tracking is not connected to a clinical scheduling or workflow system.</p>
+        <div class="bp-reading"><strong>Example visit: MRI Brain with and without contrast</strong><div class="muted">Sample scheduled time: 01/15/2027 at 9:00 AM</div></div>
+        <ol class="journey-steps" aria-label="Illustrative imaging appointment milestones">
+          <li class="completed"><details><summary>Check-in complete</summary><p class="journey-time">Sample timestamp: 8:45 AM</p><p>The patient has arrived and completed registration.</p></details></li>
+          <li class="completed"><details><summary>Preparation complete</summary><p class="journey-time">Sample timestamp: 9:05 AM</p><p>The care team has completed initial examination preparation.</p></details></li>
+          <li class="active"><details open><summary>Interview — in progress</summary><p class="journey-time">Sample timestamp: 9:15 AM</p><p>Staff are reviewing screening questions and preparing for the imaging procedure.</p></details></li>
+          <li><details><summary>MRI procedure — not started</summary><p class="journey-time">No timestamp</p><p>The imaging examination has not begun in this fictional example.</p></details></li>
+          <li><details><summary>Check-out — not started</summary><p class="journey-time">No timestamp</p><p>The patient has not finished the visit in this fictional example.</p></details></li>
+        </ol>
+        <p class="muted">Future concept: connect FHIR Appointment and Encounter records where supported, plus separately authorized imaging workflow milestones from operational systems.</p>
+      </section>
       <div class="cards" id="record-sections">
       <section><h2>Problems</h2>
       <ul id="problems"></ul>
