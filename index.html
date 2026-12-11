@@ -442,7 +442,7 @@
       const unit=(q.code||q.unit||"").toLowerCase(),codes=codesOf(o);
       const is=(...u)=>u.includes(unit);
       if(codes.some(c=>["29463-7","3141-9"].includes(c))&&is("kg"))return formatNumber(v*2.2046226218)+" lb";
-      if(codes.some(c=>["8302-2","8306-3"].includes(codes.includes("8302-2")?"8302-2":"8306-3"))&& (codes.includes("8302-2")||codes.includes("8306-3"))&&is("cm","m","[in_i]","in")){
+      if(codes.some(c=>["8302-2","8306-3"].includes(c))&&is("cm","m","[in_i]","in")){
         const inches=Math.round(is("cm")?v/2.54:is("m")?v*39.37007874:v);
         return Math.floor(inches/12)+" ft "+inches%12+" in";
       }
