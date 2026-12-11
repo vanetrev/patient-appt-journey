@@ -271,7 +271,7 @@
       showTrendRows("bp-history",bpRows
         .sort((a,b)=>(Number.isFinite(b.t)?b.t:-Infinity)-(Number.isFinite(a.t)?a.t:-Infinity))
         .map(p=>[formatFHIRDate(p.raw)||"Not recorded",p.sys==null?"—":formatNumber(p.sys)+" mmHg",p.dia==null?"—":formatNumber(p.dia)+" mmHg"]),3);
-      chart.replaceChildren();chart.hidden=true;
+      chart.replaceChildren();chart.setAttribute("hidden", "");
       const card=document.getElementById("bp-reading");card.hidden=true;
       if(!data.length&&!undated.length){message.textContent="No blood pressure readings available.";return}
       if(data.length<2){
@@ -313,7 +313,7 @@
         });
       });
       chart.setAttribute("aria-label","Blood pressure history chart with "+data.length+" measured readings, systolic and diastolic in mmHg.");
-      chart.hidden=false;
+      chart.removeAttribute("hidden");
       message.textContent=data.length+" historical paired readings from the FHIR sandbox.";
     }
 
@@ -493,7 +493,7 @@
     }
     function renderBMITrend(obs){
       const svg=document.getElementById("bmi-chart"),card=document.getElementById("bmi-reading"),status=document.getElementById("bmi-chart-status");
-      svg.replaceChildren();svg.hidden=true;card.hidden=true;
+      svg.replaceChildren();svg.setAttribute("hidden", "");card.hidden=true;
       const samples=obs.filter(o=>o.status!=="entered-in-error"&&o.valueQuantity?.value!=null&&isBMIObservation(o)&&Number.isFinite(Number(o.valueQuantity.value)))
         .map(o=>({v:Number(o.valueQuantity.value),raw:observationDate(o),t:Date.parse(observationDate(o))}));
       showTrendRows("bmi-history",samples.slice().sort((a,b)=>(Number.isFinite(b.t)?b.t:-Infinity)-(Number.isFinite(a.t)?a.t:-Infinity))
@@ -515,7 +515,7 @@
       [...new Set([0,Math.floor((dates.length-1)/2),dates.length-1])].forEach(i=>add("text",{x:x(dates[i],i),y:h-12,"text-anchor":"middle",fill:"#607484","font-size":12},new Date(dates[i].t).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})));
       add("polyline",{points:dates.map((d,i)=>x(d,i)+","+y(d.v)).join(" "),fill:"none",stroke:"#087f88","stroke-width":3});
       dates.forEach((d,i)=>{const dot=add("circle",{cx:x(d,i),cy:y(d.v),r:5,fill:"#087f88",stroke:"white","stroke-width":2});const title=document.createElementNS(ns,"title");title.textContent=(formatFHIRDate(d.raw)||"Date not recorded")+": "+formatNumber(d.v)+" kg/m²";dot.append(title)});
-      svg.hidden=false;status.textContent=dates.length+" dated BMI observations displayed.";
+      svg.removeAttribute("hidden");status.textContent=dates.length+" dated BMI observations displayed.";
     }
     function showTrendRows(id,rows,width) {
       const tbody=document.getElementById(id);tbody.replaceChildren();
