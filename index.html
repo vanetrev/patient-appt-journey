@@ -74,6 +74,10 @@
     .journey-steps details[open] summary::after{content:"  −"}
     .journey-time{font-size:.84rem;color:var(--muted);margin:.15rem 0 .25rem}
     .journey-steps details p:last-child{color:var(--muted);font-size:.86rem;margin:.45rem 0 0}
+    .patient-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}.patient-fact{border:1px solid var(--line);border-radius:.7rem;padding:.7rem;min-width:0}.patient-fact span{display:block;color:var(--muted);font-size:.75rem}.patient-fact strong{display:block;overflow-wrap:anywhere}
+    .filter-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin:0 0 .6rem}.filter-row select{padding:.4rem;border:1px solid var(--line);border-radius:.5rem;background:white;color:var(--navy);font:inherit}
+    .pain-entry{padding:.7rem 0;border-bottom:1px solid var(--line)}.pain-entry:last-child{border:0}.bmi-svg{width:100%;height:auto;display:block;max-width:720px}.bmi-svg[hidden]{display:none}
+    @media(max-width:710px){.patient-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:710px){.cards{grid-template-columns:1fr}.brand{font-size:1.15rem}.status-pill{display:none}section{padding:1.1rem}}
     @media(prefers-reduced-motion:reduce){.cards>section,button{transition:none}html{scroll-behavior:auto}}
   </style>
@@ -92,8 +96,8 @@
     </section>
 
     <section id="record" hidden>
-      <nav class="nav" aria-label="Dashboard navigation"><a href="#patient-section">Overview</a><a href="#journey-section">Appointment Journey</a><a href="#record-sections">Health Records</a><a href="#trend-section">Trends</a><a href="#share-section">Share</a></nav>
-      <section id="patient-section"><h2>Patient overview</h2><p id="identity"></p></section>
+      <nav class="nav" aria-label="Dashboard navigation"><a href="#patient-section">Overview</a><a href="#journey-section">Appointment Journey</a><a href="#record-sections">Health Records</a><a href="#bmi-section">BMI Trends</a><a href="#trend-section">BP Trends</a><a href="#share-section">Share</a></nav>
+      <section id="patient-section"><h2>Patient overview</h2><div id="identity" class="patient-facts"></div><p class="muted" style="font-size:.8rem">Height and weight use latest available observations and may have different record dates.</p></section>
       <section id="journey-section" aria-labelledby="journey-heading">
         <div class="journey-head"><h2 id="journey-heading">Patient Appointment Journey</h2><span class="demo-pill">Concept demonstration — fictional data</span></div>
         <p class="section-sub">A caregiver-friendly view of an imaging appointment, from check-in through check-out.</p>
@@ -110,16 +114,16 @@
       </section>
       <div class="cards" id="record-sections">
       <section><h2>Problems</h2>
-      <ul id="problems"></ul>
+      <div class="filter-row"><label for="problem-filter">Status</label><select id="problem-filter"><option value="all">All</option><option value="active">Active</option><option value="inactive">Not active</option><option value="unknown">Unknown</option></select></div><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Problem</th><th>Onset / Recorded</th><th>Status</th></tr></thead><tbody id="problems"></tbody></table></div>
       </section><section><h2>Allergies</h2>
       <ul id="allergies"></ul>
       </section><section><h2>Medications</h2>
-      <ul id="medications"></ul>
+      <div class="filter-row"><label for="medication-filter">Status</label><select id="medication-filter"><option value="all">All</option><option value="active">Active</option><option value="inactive">Not active</option><option value="unknown">Unknown</option></select></div><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Medication order</th><th>Ordered</th><th>Status</th></tr></thead><tbody id="medications"></tbody></table></div><p class="muted" style="font-size:.78rem">Order status does not confirm whether medication is currently being taken.</p>
       </section><section><h2>Immunizations</h2>
       <div class="table-wrap"><table class="immunization-table"><thead><tr><th>Vaccine</th><th>Date</th><th>Status</th></tr></thead><tbody id="immunizations"></tbody></table></div>
       </section><section><h2>Results</h2>
       <ul id="results"></ul></section><section><h2>Pain level</h2><div id="pain-display"></div></section></div>
-      <section id="trend-section"><h2>Blood pressure trends</h2><p class="section-sub">Historical readings from FHIR Observation resources (mmHg)</p>
+      <section id="bmi-section"><h2>BMI trends</h2><p class="section-sub">Historical BMI measurements (kg/m²)</p><div id="bmi-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bmi-chart" class="bmi-svg" viewBox="0 0 720 280" aria-label="BMI trend" role="img" hidden></svg></div><p id="bmi-chart-status" class="muted" role="status"></p></section><section id="trend-section"><h2>Blood pressure trends</h2><p class="section-sub">Historical readings from FHIR Observation resources (mmHg)</p>
         <div class="chart-legend" aria-hidden="true"><span><i class="swatch" style="background:#087f88"></i>Systolic</span><span><i class="swatch" style="background:#3267a8"></i>Diastolic</span></div>
         <div id="bp-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bp-chart" viewBox="0 0 720 280" role="img" aria-label="Blood pressure trend chart" hidden></svg></div>
         <p class="muted" id="bp-chart-status" role="status">Loading available observations…</p>
@@ -195,25 +199,22 @@
     }
 
     function showSummary(data) {
-      document.getElementById("signed-out").hidden = true;
-      document.getElementById("record").hidden = false;
-      var patient = data.patient;
-      document.getElementById("greeting").textContent = "Welcome, " + formatName(patient) + ". Explore your available record information below.";
-      document.getElementById("identity").textContent = [
-        formatName(patient),
-        patient.gender || "gender not recorded",
-        formatFHIRDate(patient.birthDate) || "birth date not recorded",
-        formatAge(patient.birthDate)
-      ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
+      document.getElementById("signed-out").hidden=true;
+      document.getElementById("record").hidden=false;
+      const patient=data.patient, obs=data.results;
+      document.getElementById("greeting").textContent="Welcome, "+formatName(patient)+". Explore your available record information below.";
+      const height=latestObservation(obs,["8302-2","8306-3"]),weight=latestObservation(obs,["29463-7","3141-9"]);
+      const facts=[["Patient Name",formatName(patient)],["Gender",capitalize(patient.gender)||"Not recorded"],["DOB",formatFHIRDate(patient.birthDate)||"Not recorded"],["Age",formatAge(patient.birthDate)],["Height",height?measurementDisplay(height):"Not recorded"],["Weight",weight?measurementDisplay(weight):"Not recorded"]];
+      const root=document.getElementById("identity");root.replaceChildren();
+      facts.forEach(([label,value])=>{const cell=document.createElement("div"),name=document.createElement("span"),val=document.createElement("strong");cell.className="patient-fact";name.textContent=label;val.textContent=value||"Not recorded";cell.append(name,val);root.append(cell)});
+      showStatusTable("problems","problem-filter",data.problems,problemRow);
+      showStatusTable("medications","medication-filter",data.medications,medicationRow);
+      fillList("allergies",data.allergies,item=>codeText(item.code));
       showImmunizations(data.immunizations);
-      fillList("results", data.results, resultLine);
-      renderBloodPressureTrend(data.results);
-      renderPainScale(data.results);
+      const excluded=new Set(["39156-5","89270-3","8302-2","8306-3","29463-7","3141-9","85354-9","55284-4","8480-6","8462-4"]);
+      fillList("results",obs.filter(o=>!isPainObservation(o)&&!codesOf(o).some(c=>excluded.has(c))),resultLine);
+      renderPainScale(obs);renderBMITrend(obs);renderBloodPressureTrend(obs);
     }
-
 
     // Builds an SVG line chart only from dated, numeric FHIR Observation measurements.
     // A real historical trend requires at least two paired systolic/diastolic readings.
@@ -434,6 +435,61 @@
         || "Medication";
     }
 
+    function capitalize(s){return typeof s==="string"&&s?s[0].toUpperCase()+s.slice(1):""}
+    function latestObservation(obs,codes){return obs.filter(o=>o.status!=="entered-in-error"&&o.valueQuantity?.value!=null&&Number.isFinite(Number(o.valueQuantity.value))&&codesOf(o).some(c=>codes.includes(c))).sort((a,b)=>(Date.parse(b.effectiveDateTime||b.issued)||0)-(Date.parse(a.effectiveDateTime||a.issued)||0))[0]}
+    function groupStatus(code){
+      const v=(code||"").toLowerCase();
+      if(["active","recurrence","relapse"].includes(v))return{group:"active",label:capitalize(v)};
+      if(["resolved","remission","inactive","completed","stopped","cancelled","entered-in-error"].includes(v))return{group:"inactive",label:capitalize(v.replace(/-/g," "))};
+      return{group:"unknown",label:v?capitalize(v.replace(/-/g," ")):"Not recorded"};
+    }
+    function problemRow(o){
+      const codes=o.clinicalStatus?.coding||[],status=groupStatus(codes[0]?.code);
+      const when=formatFHIRDate(o.onsetDateTime||o.recordedDate)||"Not recorded";
+      return {name:codeText(o.code)||"Unspecified condition",when,status};
+    }
+    function medicationRow(o){
+      const status=groupStatus(o.status);
+      if(o.status==="on-hold")return{name:medicationName(o),when:formatFHIRDate(o.authoredOn)||"Not recorded",status:{group:"inactive",label:"On hold"}};
+      return{name:medicationName(o),when:formatFHIRDate(o.authoredOn)||"Not recorded",status};
+    }
+    function showStatusTable(id,filterId,items,project){
+      const tbody=document.getElementById(id),filter=document.getElementById(filterId);
+      const render=()=>{
+        tbody.replaceChildren();const rows=items.map(project).filter(x=>filter.value==="all"||x.status.group===filter.value);
+        if(!rows.length){const c=tbody.insertRow().insertCell();c.colSpan=3;c.textContent=items.length?"No matching records.":"No records available.";return}
+        rows.forEach(item=>{const tr=tbody.insertRow();[item.name,item.when,item.status.label].forEach(value=>tr.insertCell().textContent=value)});
+      };
+      filter.onchange=render;render();
+    }
+    function isPainObservation(o){
+      if(o.valueQuantity?.value==null)return false;const n=Number(o.valueQuantity.value);
+      return Number.isFinite(n)&&n>=0&&n<=10&&(codesOf(o).some(c=>["72514-3","38208-5"].includes(c))||/pain (severity|score|level|intensity|rating)/i.test(codeText(o.code)));
+    }
+    function renderBMITrend(obs){
+      const svg=document.getElementById("bmi-chart"),card=document.getElementById("bmi-reading"),status=document.getElementById("bmi-chart-status");
+      svg.replaceChildren();svg.hidden=true;card.hidden=true;
+      const samples=obs.filter(o=>o.status!=="entered-in-error"&&o.valueQuantity?.value!=null&&codesOf(o).some(c=>["39156-5","89270-3"].includes(c))&&Number.isFinite(Number(o.valueQuantity.value)))
+        .map(o=>({v:Number(o.valueQuantity.value),raw:o.effectiveDateTime||o.issued,t:Date.parse(o.effectiveDateTime||o.issued)}));
+      if(!samples.length){status.textContent="No recorded BMI measurements available.";return}
+      const dates=samples.filter(o=>Number.isFinite(o.t)).sort((a,b)=>a.t-b.t);
+      if(dates.length<2){
+        const latest=samples.slice().sort((a,b)=>(b.t||0)-(a.t||0))[0];
+        card.textContent="BMI: "+formatNumber(latest.v)+" kg/m² — "+(formatFHIRDate(latest.raw)||"Date not recorded");
+        card.hidden=false;status.textContent="At least two dated measurements are needed for a BMI trend.";return;
+      }
+      const ns="http://www.w3.org/2000/svg",w=720,h=280,l=55,r=20,top=18,bottom=46;
+      const lo=Math.floor(Math.min(...dates.map(d=>d.v))-1),hi=Math.ceil(Math.max(...dates.map(d=>d.v))+1);
+      const start=dates[0].t,end=dates[dates.length-1].t;
+      const x=(d,i)=>l+(start===end?i/(dates.length-1):(d.t-start)/(end-start))*(w-l-r);
+      const y=v=>top+(hi-v)/(hi-lo)*(h-top-bottom);
+      function add(tag,attrs,label){const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));if(label!==undefined)el.textContent=label;svg.append(el);return el}
+      for(let i=0;i<=4;i++){const val=lo+(hi-lo)*i/4,yy=y(val);add("line",{x1:l,y1:yy,x2:w-r,y2:yy,stroke:"#e2ebee"});add("text",{x:l-10,y:yy+4,"text-anchor":"end",fill:"#607484","font-size":12},formatNumber(val))}
+      [...new Set([0,Math.floor((dates.length-1)/2),dates.length-1])].forEach(i=>add("text",{x:x(dates[i],i),y:h-12,"text-anchor":"middle",fill:"#607484","font-size":12},new Date(dates[i].t).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})));
+      add("polyline",{points:dates.map((d,i)=>x(d,i)+","+y(d.v)).join(" "),fill:"none",stroke:"#087f88","stroke-width":3});
+      dates.forEach((d,i)=>{const dot=add("circle",{cx:x(d,i),cy:y(d.v),r:5,fill:"#087f88",stroke:"white","stroke-width":2});const title=document.createElementNS(ns,"title");title.textContent=(formatFHIRDate(d.raw)||"Date not recorded")+": "+formatNumber(d.v)+" kg/m²";dot.append(title)});
+      svg.hidden=false;status.textContent=dates.length+" dated BMI observations displayed.";
+    }
     function formatNumber(v){return Number(v).toFixed(1)}
     function formatFHIRDate(s){const m=typeof s==="string"&&s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[2]+"/"+m[3]+"/"+m[1]:""}
     function codesOf(o){return(o.code?.coding||[]).map(c=>c.code)}
@@ -449,20 +505,19 @@
     }
     function renderPainScale(observations){
       const root=document.getElementById("pain-display");root.replaceChildren();
-      const pain=observations.filter(o=>{
-        const n=Number(o.valueQuantity?.value);
-        return o.valueQuantity?.value!=null&&Number.isFinite(n)&&n>=0&&n<=10&&(codesOf(o).some(c=>["72514-3","38208-5"].includes(c))||/pain (severity|score|level|intensity|rating)/i.test(codeText(o.code)));
-      }).sort((a,b)=>(Date.parse(b.effectiveDateTime||b.issued)||0)-(Date.parse(a.effectiveDateTime||a.issued)||0))[0];
-      if(!pain){root.textContent="No recorded numeric pain assessment available.";return}
-      const n=Number(pain.valueQuantity.value),title=document.createElement("div");title.className="pain-title";
-      const name=document.createElement("strong");name.textContent="Recorded pain";
-      const score=document.createElement("strong");score.textContent=formatNumber(n)+"/10";title.append(name,score);
-      const track=document.createElement("div");track.className="pain-track";track.setAttribute("role","img");track.setAttribute("aria-label","Pain score "+formatNumber(n)+" out of 10");
-      const marker=document.createElement("span");marker.className="pain-marker";marker.style.left=(n*10)+"%";track.append(marker);
-      const ends=document.createElement("div");ends.className="pain-labels";
-      for(const label of ["0 — No pain","10 — Worst pain"]){const span=document.createElement("span");span.textContent=label;ends.append(span)}
-      const date=document.createElement("p");date.className="muted";date.textContent="Recorded: "+(formatFHIRDate(pain.effectiveDateTime||pain.issued)||"Not recorded");
-      root.append(title,track,ends,date);
+      const matches=observations.filter(o=>o.status!=="entered-in-error"&&isPainObservation(o)).sort((a,b)=>(Date.parse(b.effectiveDateTime||b.issued)||0)-(Date.parse(a.effectiveDateTime||a.issued)||0));
+      if(!matches.length){root.textContent="No recorded numeric pain assessment available.";return}
+      matches.forEach(o=>{
+        const n=Number(o.valueQuantity.value),block=document.createElement("div");block.className="pain-entry";
+        const title=document.createElement("div");title.className="pain-title";
+        const date=document.createElement("strong");date.textContent=formatFHIRDate(o.effectiveDateTime||o.issued)||"Date not recorded";
+        const score=document.createElement("strong");score.textContent=formatNumber(n)+"/10";title.append(date,score);
+        const track=document.createElement("div");track.className="pain-track";track.setAttribute("role","img");track.setAttribute("aria-label","Recorded pain score "+formatNumber(n)+" out of 10");
+        const marker=document.createElement("span");marker.className="pain-marker";marker.style.left=(n*10)+"%";track.append(marker);
+        const labels=document.createElement("div");labels.className="pain-labels";
+        for(const item of ["0 — No pain","10 — Worst pain"]){const label=document.createElement("span");label.textContent=item;labels.append(label)}
+        block.append(title,track,labels);root.append(block);
+      });
     }
     // Format presentation values only. Keep original FHIR data unchanged.
     function measurementDisplay(o){
