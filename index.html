@@ -410,11 +410,11 @@
     function codesOf(o){return(o.code?.coding||[]).map(c=>c.code)}
     function showImmunizations(items){
       const body=document.getElementById("immunizations");body.replaceChildren();
-      const sorted=items.slice().sort((a,b)=>(Date.parse(b.occurrenceDateTime||b.recorded)||0)-(Date.parse(a.occurrenceDateTime||a.recorded)||0));
+      const sorted=items.slice().sort((a,b)=>(Date.parse(b.occurrenceDateTime)||0)-(Date.parse(a.occurrenceDateTime)||0));
       if(!sorted.length){const cell=body.insertRow().insertCell();cell.colSpan=3;cell.textContent="No immunizations recorded.";return}
       sorted.forEach(o=>{
         const row=body.insertRow();
-        [codeText(o.vaccineCode)||"Vaccine not specified",formatFHIRDate(o.occurrenceDateTime||o.recorded)||"Not recorded",o.status?o.status.replace(/-/g," "):"Not recorded"]
+        [codeText(o.vaccineCode)||"Vaccine not specified",formatFHIRDate(o.occurrenceDateTime)||"Not recorded",o.status?o.status.replace(/-/g," "):"Not recorded"]
           .forEach(value=>row.insertCell().textContent=value);
       });
     }
