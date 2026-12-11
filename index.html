@@ -78,6 +78,7 @@
     .filter-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin:0 0 .6rem}.filter-row select{padding:.4rem;border:1px solid var(--line);border-radius:.5rem;background:white;color:var(--navy);font:inherit}
     .pain-entry{padding:.7rem 0;border-bottom:1px solid var(--line)}.pain-entry:last-child{border:0}.bmi-svg{width:100%;height:auto;display:block;max-width:720px}.bmi-svg[hidden]{display:none}
     .lab-test-title{font-weight:700}.lab-test-date{display:block;color:var(--muted);font-size:.78rem}.lab-comparison{font-weight:650;font-size:.85rem}.lab-cell{min-width:100px}
+    .trend-subheading{font-size:1rem;margin:1.2rem 0 .5rem;color:var(--navy)}
     @media(max-width:710px){.patient-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:710px){.cards{grid-template-columns:1fr}.brand{font-size:1.15rem}.status-pill{display:none}section{padding:1.1rem}}
     @media(prefers-reduced-motion:reduce){.cards>section,button{transition:none}html{scroll-behavior:auto}}
@@ -123,10 +124,10 @@
       </section><section><h2>Immunizations</h2>
       <div class="table-wrap"><table class="immunization-table"><thead><tr><th>Vaccine</th><th>Date</th><th>Status</th></tr></thead><tbody id="immunizations"></tbody></table></div>
       </section><section><h2>Lab results</h2><p class="section-sub">Reference ranges are shown only when supplied by the health record. A result outside a range isn't a diagnosis.</p><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Test / Date</th><th>Result</th><th>Reference range</th><th>Comparison</th></tr></thead><tbody id="results"></tbody></table></div><p id="labs-note" class="muted" style="font-size:.8rem"></p><details><summary>Other recorded tests</summary><ul id="other-results"></ul></details></section><section><h2>Pain level</h2><div id="pain-display"></div></section></div>
-      <section id="bmi-section"><h2>BMI trends</h2><p class="section-sub">Historical BMI measurements (kg/m²)</p><div id="bmi-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bmi-chart" class="bmi-svg" viewBox="0 0 720 280" aria-label="BMI trend" role="img" hidden></svg></div><p id="bmi-chart-status" class="muted" role="status"></p></section><section id="trend-section"><h2>Blood pressure trends</h2><p class="section-sub">Historical readings from FHIR Observation resources (mmHg)</p>
+      <section id="bmi-section"><h2>BMI trends</h2><p class="section-sub">Historical BMI measurements (kg/m²)</p><div id="bmi-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bmi-chart" class="bmi-svg" viewBox="0 0 720 280" aria-label="BMI trend" role="img" hidden></svg></div><p id="bmi-chart-status" class="muted" role="status"></p><h3 class="trend-subheading">Recorded BMI readings</h3><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Recorded</th><th>BMI (kg/m²)</th></tr></thead><tbody id="bmi-history"></tbody></table></div></section><section id="trend-section"><h2>Blood pressure trends</h2><p class="section-sub">Historical readings from FHIR Observation resources (mmHg)</p>
         <div class="chart-legend" aria-hidden="true"><span><i class="swatch" style="background:#087f88"></i>Systolic</span><span><i class="swatch" style="background:#3267a8"></i>Diastolic</span></div>
         <div id="bp-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bp-chart" viewBox="0 0 720 280" role="img" aria-label="Blood pressure trend chart" hidden></svg></div>
-        <p class="muted" id="bp-chart-status" role="status">Loading available observations…</p>
+        <p class="muted" id="bp-chart-status" role="status">Loading available observations…</p><h3 class="trend-subheading">Recorded blood pressure readings</h3><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Recorded</th><th>Systolic</th><th>Diastolic</th></tr></thead><tbody id="bp-history"></tbody></table></div>
       </section>
       <section id="share-section">
         <h2>SMART Health Link</h2>
@@ -234,6 +235,7 @@
       const paired = [];
       const undated = [];
       const singles = new Map();
+      const observedParts = [];
       const hasCode = (item,code) => (item.code?.coding||[]).some(c => c.code===code);
       observations.forEach(obs => {
         const raw=observationDate(obs);
@@ -243,19 +245,32 @@
         if(panel) {
           const sys=obs.component?.find(c=>hasCode(c,"8480-6"))?.valueQuantity?.value;
           const dia=obs.component?.find(c=>hasCode(c,"8462-4"))?.valueQuantity?.value;
-          if(Number.isFinite(sys)&&Number.isFinite(dia)) (Number.isFinite(when)?paired:undated).push({t:when,sys,dia,raw});
+          if(Number.isFinite(Number(sys))&&Number.isFinite(Number(dia))&&sys!=null&&dia!=null) (Number.isFinite(when)?paired:undated).push({t:when,sys:Number(sys),dia:Number(dia),raw});
         } else if(hasCode(obs,"8480-6")||hasCode(obs,"8462-4")) {
-          const item=singles.get(raw)||{t:when};
+          const item=singles.get(raw)||{t:when,raw};
           const v=obs.valueQuantity?.value;
-          if(Number.isFinite(v)) {
-            if(hasCode(obs,"8480-6")) item.sys=v;
-            if(hasCode(obs,"8462-4")) item.dia=v;
+          if(v!=null&&Number.isFinite(Number(v))) {
+            observedParts.push({raw,t:when,kind:hasCode(obs,"8480-6")?"sys":"dia",value:Number(v)});
+            if(hasCode(obs,"8480-6")) item.sys=Number(v);
+            if(hasCode(obs,"8462-4")) item.dia=Number(v);
           }
           singles.set(raw,item);
         }
       });
       singles.forEach(p=>{if(Number.isFinite(p.sys)&&Number.isFinite(p.dia))(Number.isFinite(p.t)?paired:undated).push(p)});
       const data=[...new Map(paired.map(p=>[p.t+"|"+p.sys+"|"+p.dia,p])).values()].sort((a,b)=>a.t-b.t);
+      const bpRows=Array.from(new Map([...paired,...undated].map(p=>[(p.raw||"")+"|"+p.sys+"|"+p.dia,p])).values());
+      // Unpaired systolic and diastolic observations can still be shown in the table.
+      observedParts.forEach(p=>{
+        if(!bpRows.some(row=>row.raw===p.raw && row[p.kind]===p.value)) {
+          const existing=bpRows.find(row=>row.raw===p.raw);
+          if(existing){if(existing[p.kind]==null)existing[p.kind]=p.value;}
+          else bpRows.push({raw:p.raw,t:p.t,[p.kind]:p.value});
+        }
+      });
+      showTrendRows("bp-history",bpRows
+        .sort((a,b)=>(Number.isFinite(b.t)?b.t:-Infinity)-(Number.isFinite(a.t)?a.t:-Infinity))
+        .map(p=>[formatFHIRDate(p.raw)||"Not recorded",p.sys==null?"—":formatNumber(p.sys)+" mmHg",p.dia==null?"—":formatNumber(p.dia)+" mmHg"]),3);
       chart.replaceChildren();chart.hidden=true;
       const card=document.getElementById("bp-reading");card.hidden=true;
       if(!data.length&&!undated.length){message.textContent="No blood pressure readings available.";return}
@@ -479,8 +494,10 @@
     function renderBMITrend(obs){
       const svg=document.getElementById("bmi-chart"),card=document.getElementById("bmi-reading"),status=document.getElementById("bmi-chart-status");
       svg.replaceChildren();svg.hidden=true;card.hidden=true;
-      const samples=obs.filter(o=>o.status!=="entered-in-error"&&o.valueQuantity?.value!=null&&codesOf(o).some(c=>["39156-5","89270-3"].includes(c))&&Number.isFinite(Number(o.valueQuantity.value)))
+      const samples=obs.filter(o=>o.status!=="entered-in-error"&&o.valueQuantity?.value!=null&&isBMIObservation(o)&&Number.isFinite(Number(o.valueQuantity.value)))
         .map(o=>({v:Number(o.valueQuantity.value),raw:observationDate(o),t:Date.parse(observationDate(o))}));
+      showTrendRows("bmi-history",samples.slice().sort((a,b)=>(Number.isFinite(b.t)?b.t:-Infinity)-(Number.isFinite(a.t)?a.t:-Infinity))
+        .map(d=>[formatFHIRDate(d.raw)||"Not recorded",formatNumber(d.v)]),2);
       if(!samples.length){status.textContent="No recorded BMI measurements available.";return}
       const dates=samples.filter(o=>Number.isFinite(o.t)).sort((a,b)=>a.t-b.t);
       if(dates.length<2){
@@ -499,6 +516,21 @@
       add("polyline",{points:dates.map((d,i)=>x(d,i)+","+y(d.v)).join(" "),fill:"none",stroke:"#087f88","stroke-width":3});
       dates.forEach((d,i)=>{const dot=add("circle",{cx:x(d,i),cy:y(d.v),r:5,fill:"#087f88",stroke:"white","stroke-width":2});const title=document.createElementNS(ns,"title");title.textContent=(formatFHIRDate(d.raw)||"Date not recorded")+": "+formatNumber(d.v)+" kg/m²";dot.append(title)});
       svg.hidden=false;status.textContent=dates.length+" dated BMI observations displayed.";
+    }
+    function showTrendRows(id,rows,width) {
+      const tbody=document.getElementById(id);tbody.replaceChildren();
+      if(!rows.length){
+        const cell=tbody.insertRow().insertCell();cell.colSpan=width;cell.textContent="No matching measurements found in the available records.";return;
+      }
+      rows.forEach(values=>{
+        const row=tbody.insertRow();values.forEach(value=>row.insertCell().textContent=value);
+      });
+    }
+    function isBMIObservation(o){
+      const codes=codesOf(o);
+      if(codes.some(c=>["39156-5","89270-3"].includes(c)))return true;
+      const name=codeText(o.code).trim().toLowerCase();
+      return name==="bmi"||/^(body mass index)( |$)/.test(name);
     }
     function observationDate(o){
       return o.effectiveDateTime||o.effectiveInstant||o.effectivePeriod?.start||o.effectivePeriod?.end||o.issued||"";
