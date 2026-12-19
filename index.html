@@ -88,6 +88,23 @@
     .year-group summary:focus-visible{outline:3px solid #e8a540;outline-offset:-3px}
     .year-group .table-wrap{padding:0 .5rem .5rem}
     .year-count{font-size:.8rem;color:var(--muted);font-weight:500;margin-left:auto}
+    .nav-menu{position:relative;min-width:0}
+    .nav-menu>summary{display:flex;align-items:center;gap:.35rem;cursor:pointer;min-height:2.4rem;padding:.45rem .8rem;border-radius:.6rem;font-weight:650;list-style:none}
+    .nav-menu>summary::-webkit-details-marker{display:none}
+    .nav-menu>summary:after{content:"⌄";font-weight:800;color:var(--teal)}
+    .nav-menu[open]>summary{background:var(--soft)}
+    .nav-menu>summary:focus-visible{outline:3px solid #e8a540;outline-offset:2px}
+    .nav-dropdown{position:absolute;top:100%;left:0;min-width:210px;max-height:min(65vh,440px);overflow:auto;background:white;border:1px solid var(--line);border-radius:.7rem;box-shadow:0 12px 35px rgba(21,55,75,.16);padding:.35rem;z-index:60}
+    .nav-dropdown a{display:block;width:100%;border-radius:.4rem;white-space:nowrap;padding:.5rem .7rem;min-height:auto}
+    .nav-dropdown a:hover{background:var(--soft)}
+    .clinic-info{margin:.5rem 0 1rem}
+    .clinic-info-body{padding:.8rem 1rem}
+    .clinic-info-body p{margin:.35rem 0}
+    .clinic-link{display:inline-block;margin-top:.5rem;font-size:.87rem;font-weight:700;color:#086d75}
+    .recognition-details{margin-top:1rem}
+    .recognition-details .demo-form{padding:.75rem 1rem 1rem;margin:0}
+    [id]{scroll-margin-top:6rem}
+    @media(max-width:710px){.nav-dropdown{left:auto;right:0;min-width:190px}.nav{justify-content:center}}
     .nav{position:sticky;top:0;z-index:30;background:rgba(246,249,251,.97);padding:.5rem;border:1px solid var(--line);border-radius:.8rem;box-shadow:0 4px 16px rgba(21,55,75,.07);backdrop-filter:blur(8px)}
     section[id],div[id="record-sections"]{scroll-margin-top:5rem}
     .back-top{font-weight:750;text-decoration:none;color:var(--teal)}
@@ -122,14 +139,29 @@
     </section>
 
     <section id="record" hidden>
-      <nav class="nav" aria-label="Dashboard navigation"><a href="#patient-section">Overview</a><a href="#journey-section">Appointment Journey</a><a href="#record-sections">Health Records</a><a href="#share-section">Share</a></nav>
+      <nav class="nav" aria-label="Dashboard navigation">
+        <a href="#patient-section">Overview</a>
+        <details class="nav-menu"><summary>Appointment Journey</summary><div class="nav-dropdown">
+          <a href="#journey-status">Appointment Status</a><a href="#care-heading">Your Care Team</a><a href="#recognition-heading">Recognize Your Care Team</a>
+        </div></details>
+        <details class="nav-menu"><summary>Health Records</summary><div class="nav-dropdown">
+          <a href="#problems-section">Problems</a><a href="#allergies-section">Allergies</a><a href="#medications-section">Medications</a><a href="#immunizations-section">Immunizations</a><a href="#labs-section">Lab Results</a><a href="#pain-section">Pain Level</a><a href="#bmi-section">BMI Trends</a><a href="#trend-section">BP Trends</a>
+        </div></details>
+        <a href="#share-section">Share</a>
+      </nav>
       <section id="patient-section"><h2>Patient overview</h2><div id="identity" class="patient-facts"></div><p class="muted" style="font-size:.8rem">Height and weight use latest available observations and may have different record dates.</p></section>
       <section id="journey-section" aria-labelledby="journey-heading">
         <div class="journey-head"><h2 id="journey-heading">Patient Appointment Journey</h2><span class="demo-pill">Concept demonstration — fictional data</span></div>
         <p class="section-sub">A caregiver-friendly view of an imaging appointment, from check-in through check-out.</p>
         <p class="journey-demo-note"><strong>Demonstration only:</strong> The visit and all milestones below are made-up examples, not this patient's actual appointments or real-time hospital status. Appointment tracking is not connected to a clinical scheduling or workflow system.</p>
-        <div class="bp-reading"><strong>Example visit: MRI Brain with and without contrast</strong><div class="muted">Sample scheduled time: 01/15/2027 at 9:00 AM</div></div>
-        <ol class="journey-steps" aria-label="Illustrative imaging appointment milestones">
+        <div class="bp-reading"><strong>Example visit: MRI Brain with and without contrast</strong><div class="muted">Sample scheduled time: 01/15/2027 at 9:00 AM</div><div><a href="#example-clinic-contact" class="clinic-link">View clinic contact information</a></div></div>
+        <details id="example-clinic-contact" class="year-group clinic-info"><summary>Clinic Contact Information — Fictional Example</summary>
+          <div class="clinic-info-body"><strong>North Campus Imaging Center (fictional)</strong>
+          <p>Example address: 100 Example Plaza, Suite 200, Houston, TX 77000</p>
+          <p>Example scheduling: (555) 010-0130</p><p>Example front desk: (555) 010-0140</p>
+          <p class="muted">All contact information above is invented for demonstration purposes. Do not use for directions or patient care.</p></div>
+        </details>
+        <ol id="journey-status" class="journey-steps" aria-label="Illustrative imaging appointment milestones">
           <li class="completed"><details><summary>Check-in complete</summary><p class="journey-time">Sample timestamp: 8:45 AM</p><p>The patient has arrived and completed registration.</p></details></li>
           <li class="completed"><details><summary>Preparation complete</summary><p class="journey-time">Sample timestamp: 9:05 AM</p><p>The care team has completed initial examination preparation.</p></details></li>
           <li class="active"><details open><summary>Interview — in progress</summary><p class="journey-time">Sample timestamp: 9:15 AM</p><p>Staff are reviewing screening questions and preparing for the imaging procedure.</p></details></li>
@@ -146,26 +178,26 @@
             <div class="care-person"><div class="care-avatar">ST</div><div><strong>Sarah T.</strong><div><span>MRI Technologist</span></div></div></div>
             <div class="care-person"><div class="care-avatar">DL</div><div><strong>Daniel L.</strong><div><span>Patient Transport</span></div></div></div>
           </div>
-          <form id="recognition-form" class="demo-form">
+          <details id="recognition-details" class="year-group recognition-details"><summary id="recognition-heading">Recognize Your Care Team</summary><form id="recognition-form" class="demo-form">
             <label for="recognition-staff">Recognize your care team</label>
             <select id="recognition-staff" required><option value="">Choose team member</option><option>Jessica M. — Registration</option><option>Alex R. — Nurse</option><option>Sarah T. — MRI Technologist</option><option>Daniel L. — Patient Transport</option></select>
             <label for="recognition-note">Your message (example only)</label>
             <textarea id="recognition-note" maxlength="500" placeholder="Thank you for making me feel comfortable during my visit..." required></textarea>
             <button type="submit">Preview Recognition</button>
             <p class="demo-feedback" id="recognition-status" role="status">Demonstration only. No feedback is submitted, saved, or sent to staff. Please use fictional messages only.</p>
-          </form>
+          </form></details>
         </section>
       </section>
       <div class="cards" id="record-sections">
-      <section><h2>Problems</h2>
+      <section id="problems-section"><h2>Problems</h2>
       <div class="filter-row"><label for="problem-filter">Status</label><select id="problem-filter"><option value="active">Active</option><option value="all">All</option><option value="inactive">Not active</option><option value="unknown">Unknown</option></select></div><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Problem</th><th>Onset / Recorded</th><th>Status</th></tr></thead><tbody id="problems"></tbody></table></div>
-      </section><section><h2>Allergies</h2>
+      </section><section id="allergies-section"><h2>Allergies</h2>
       <ul id="allergies"></ul>
-      </section><section><h2>Medications</h2>
+      </section><section id="medications-section"><h2>Medications</h2>
       <div class="filter-row"><label for="medication-filter">Status</label><select id="medication-filter"><option value="active">Active</option><option value="all">All</option><option value="inactive">Not active</option><option value="unknown">Unknown</option></select></div><div class="table-wrap"><table class="immunization-table"><thead><tr><th>Medication order</th><th>Ordered</th><th>Status</th></tr></thead><tbody id="medications"></tbody></table></div><p class="muted" style="font-size:.78rem">Order status does not confirm whether medication is currently being taken.</p>
-      </section><section><h2>Immunizations</h2>
+      </section><section id="immunizations-section"><h2>Immunizations</h2>
       <div id="immunizations" class="year-groups" aria-label="Immunizations grouped by vaccine"></div>
-      </section><section><h2>Lab results</h2><p class="section-sub">Reference ranges are shown only when supplied by the health record. A result outside a range isn't a diagnosis.</p><div id="results" class="year-groups" aria-label="Laboratory results grouped by year"></div><p id="labs-note" class="muted" style="font-size:.8rem"></p><details><summary>Other recorded tests</summary><ul id="other-results"></ul></details></section><section><h2>Pain level</h2><div id="pain-display"></div><details id="pain-history" class="year-group" style="margin-top:.9rem" hidden><summary>Previous pain assessments</summary><div id="pain-older" class="year-groups" style="padding:.6rem"></div></details></section></div>
+      </section><section id="labs-section"><h2>Lab results</h2><p class="section-sub">Reference ranges are shown only when supplied by the health record. A result outside a range isn't a diagnosis.</p><div id="results" class="year-groups" aria-label="Laboratory results grouped by year"></div><p id="labs-note" class="muted" style="font-size:.8rem"></p><details><summary>Other recorded tests</summary><ul id="other-results"></ul></details></section><section id="pain-section"><h2>Pain level</h2><div id="pain-display"></div><details id="pain-history" class="year-group" style="margin-top:.9rem" hidden><summary>Previous pain assessments</summary><div id="pain-older" class="year-groups" style="padding:.6rem"></div></details></section></div>
       <section id="bmi-section"><h2>BMI trends</h2><p class="section-sub">Historical BMI measurements (kg/m²)</p><div class="time-control" id="bmi-filters" role="group" aria-label="Filter BMI chart by time"><button type="button" data-period="all" aria-pressed="true">All</button><button type="button" data-period="year" aria-pressed="false">1 Year</button><button type="button" data-period="month" aria-pressed="false">1 Month</button></div><div id="bmi-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bmi-chart" class="bmi-svg" viewBox="0 0 720 280" aria-label="BMI trend" role="img" hidden></svg></div><p id="bmi-chart-status" class="muted" role="status"></p><h3 class="trend-subheading">Recorded BMI readings</h3><details class="year-group" style="margin-top:.8rem"><summary>View measurement history</summary><div id="bmi-history" class="year-groups" style="padding:.6rem" aria-label="BMI readings grouped by year"></div></details></section><section id="trend-section"><h2>Blood pressure trends</h2><p class="section-sub">Historical readings from FHIR Observation resources (mmHg)</p>
         <div class="chart-legend" aria-hidden="true"><span><i class="swatch" style="background:#087f88"></i>Systolic</span><span><i class="swatch" style="background:#3267a8"></i>Diastolic</span></div>
         <div class="time-control" id="bp-filters" role="group" aria-label="Filter blood pressure chart by time"><button type="button" data-period="all" aria-pressed="true">All</button><button type="button" data-period="year" aria-pressed="false">1 Year</button><button type="button" data-period="month" aria-pressed="false">1 Month</button></div><div id="bp-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bp-chart" viewBox="0 0 720 280" role="img" aria-label="Blood pressure trend chart" hidden></svg></div>
@@ -198,6 +230,15 @@
       status.textContent=staff&&note?"Example preview for "+staff+": “"+note+"” — Not submitted or saved.":"Choose a fictional staff member and enter an example message.";
     });
 
+    document.querySelectorAll(".nav-menu").forEach(menu=>{
+      menu.querySelectorAll(".nav-dropdown a").forEach(link=>link.addEventListener("click",()=>{
+        document.querySelectorAll(".nav-menu").forEach(item=>item.open=false);
+        const target=document.querySelector(link.getAttribute("href"));
+        if(target?.tagName==="DETAILS")target.open=true;
+        if(target?.id==="recognition-heading")document.getElementById("recognition-details").open=true;
+      }));
+    });
+    document.querySelector(".clinic-link").addEventListener("click",()=>{document.getElementById("example-clinic-contact").open=true;});
     setupTrendControls();
 
     FHIR.oauth2.ready()
@@ -610,7 +651,7 @@
       });
       const sorted=[...groups].sort(([a],[b])=>a==="Date not recorded"?1:b==="Date not recorded"?-1:Number(b)-Number(a));
       sorted.forEach(([year,items],i)=>{
-        const details=document.createElement("details");details.className="year-group";details.open=i===0;
+        const details=document.createElement("details");details.className="year-group";
         const summary=document.createElement("summary");
         const label=document.createElement("span");label.textContent=year;
         const count=document.createElement("span");count.className="year-count";count.textContent=items.length+" "+(items.length===1?"record":"records");
