@@ -1,31 +1,115 @@
-# SMART Patient App
+# My Health Snapshot — SMART on FHIR Patient Application
 
-A patient-facing SMART on FHIR app for GitHub Pages. The patient signs in against the SMART Health IT R4 sandbox. The app builds an International Patient Summary from that record and can create a SMART Health Link for it.
+**HL7 Break the Code credential demonstration**
 
-## Files
+My Health Snapshot is a patient-facing web application that retrieves **synthetic** health records from the **SMART Health IT R4 sandbox** using SMART on FHIR authorization. The goal is to make available health information easier for patients to review. The project also contains a clearly labeled **fictional Patient Appointment Journey** illustrating how caregivers might eventually follow an imaging appointment.
+
+- **Live app / OAuth return page:** https://vanetrev.github.io/patient-appt-journey/index.html
+- **Start patient sign-in:** https://vanetrev.github.io/patient-appt-journey/launch.html
+- **Source repository:** https://github.com/vanetrev/patient-appt-journey
+- **Health check page:** https://vanetrev.github.io/patient-appt-journey/health.html
+
+> **Demonstration only.** All clinical information is synthetic sandbox data, and the appointment timeline, clinic contact details, staff profiles, and recognition preview are fictional. This is not a production clinical application.
+
+## Requirement 1 — Purpose, users, and improvements
+
+**Intended users:** Patients reviewing their available records. A future caregiver-facing use case is explored through the Appointment Journey concept; caregiver authorization is not implemented.
+
+**Problem:** Clinical information can be difficult to navigate, and caregivers may have limited visibility into the progress of diagnostic imaging appointments.
+
+**What users can do:**
+- View patient demographics and available allergies, problems, medication orders, immunizations, laboratory observations, pain assessments, BMI, and blood pressure.
+- Filter problems and medications by status and explore historical data in expandable sections.
+- Filter BMI and blood pressure charts by **recorded year and month**, using dates present in the sandbox data.
+- Review a **fictional** appointment timeline, illustrative clinic contacts and staff profiles; preview a sample recognition message without sending or storing feedback.
+- Create an encrypted SMART Health Link with a QR code from an IPS-style summary of available synthetic records.
+
+**Improvements beyond the starter:** Patient-friendly layout and navigation, reformatted measurements/dates, resource tables and status filters, grouped vaccine administrations, collapsible historical records, numeric pain visualization, interactive BMI and blood pressure graphs, pagination for FHIR searches, appointment concept, and SMART Health Link sharing.
+
+## Requirement 2 — FHIR data retrieval and use
+
+**FHIR source:** [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/), accessed only after the patient completes SMART authorization.
+
+The authorized session supplies `client.patient.id`; `loadSummary(client)` in [index.html](index.html) uses that patient identifier for related searches. `client.patient.read()` retrieves the `Patient` resource. `search(client, type, patientId)` issues requests such as `Observation?patient=<authorized-patient-id>&_count=100` through `client.request()`, verifies FHIR `Bundle` responses, extracts `entry[].resource`, and follows available pagination links (up to ten pages). `Promise.all()` initiates the resource requests concurrently and `showSummary()` renders the resulting information.
+
+| FHIR resource | How the app uses it |
+| --- | --- |
+| `Patient` | Name, gender, date of birth, age |
+| `Condition` | Problems, status, dates |
+| `AllergyIntolerance` | Available allergy records; absence of returned records does not prove no known allergies |
+| `MedicationRequest` | Medication order details and statuses; an active order does not confirm current use |
+| `Immunization` | Vaccine administrations grouped by matching coded vaccine identity |
+| `Observation` | Height, weight, laboratory results, pain scores, historical BMI and blood pressure |
+
+The appointment milestones and staff recognition concept are **not** retrieved from the FHIR server.
+
+## Requirement 3 — SMART authorization workflow and settings
+
+[launch.html](launch.html) configures a **patient standalone launch**, not an EHR launch. The patient starts at `launch.html`, and the synthetic patient context is selected during sandbox authorization.
+
+| Mandatory component | Implementation |
+| --- | --- |
+| Launch type | Patient standalone; `launch.html` constructs simulation options for the sandbox rather than receiving EHR launch context |
+| FHIR server (`iss`) | `sandboxIss` is built from the SMART Health IT R4 simulation FHIR base URL. The SMART client library uses server metadata for SMART authorization/token endpoint discovery |
+| Client ID | `my_web_app` identifies this public app; a client ID is **not** a client secret or access token |
+| Scopes | `launch/patient` requests patient context; `openid` and `fhirUser` request identity information; `patient/Patient.read`, `patient/AllergyIntolerance.read`, `patient/Condition.read`, `patient/MedicationRequest.read`, `patient/Immunization.read`, `patient/Observation.read` request patient-scoped read access. Granted scopes may differ from requested scopes |
+| Redirect URI | `index.html`, resolved against the hosted application URL; it must match the URI permitted by the authorization server |
+| Start authorization | `FHIR.oauth2.authorize()` in `launch.html` starts the authorization-code flow and redirects the browser to the authorization server |
+| Complete authorization | `FHIR.oauth2.ready()` in `index.html` handles the return, completes the code/token exchange when needed, and provides an authorized FHIR client for subsequent requests |
+
+**Flow:** Open standalone launch → redirect to sandbox authorization → choose/authorize synthetic patient → return to `index.html` with authorization code → SMART library exchanges code for access token → authorized patient-scoped FHIR requests. The app does not directly expose tokens as a dashboard feature.
+
+## Requirement 4 — Understandable presentation and missing information
+
+The UI uses grouped sections, filters, human-readable labels, formatted dates, familiar measurement units where applicable, and graphs based on **dated FHIR observations**, not fabricated values. Time filters list years/months represented by retrieved data. Raw clinical record values are not changed by display conversions.
+
+Where information is absent, the interface indicates that records or reference ranges are unavailable rather than inventing findings. **No allergy records returned is not equivalent to a confirmed “no known allergies.”** Lab reference ranges are displayed only when supplied by the record, and an out-of-range value is not itself a diagnosis. Some results, histories, or resources may be incomplete.
+
+## Requirement 5 — Responsible development and limitations
+
+- Only **synthetic sandbox records** are used. The project does not process real patient data.
+- This GitHub Pages app uses a **public client**; no OAuth client secret is embedded in public code. Client IDs are public identifiers, not passwords.
+- Passwords, client secrets, access tokens, authorization codes, and private sharing links/decryption keys should not be committed to repositories, pasted into screenshots, or included in submitted recordings.
+- The SMART client library handles the token flow, but this teaching/demo app has **not** completed production security, privacy, access-control, reliability, or clinical validation review.
+- Missing or incomplete sandbox records limit what the dashboard can show. FHIR search pagination is capped at ten pages.
+- Appointment Journey, example clinic phone/address details, fictional staff profiles, and recognition previews are **not connected to scheduling, EHR workflows, or a feedback backend**. No recognition messages are transmitted or persisted.
+- Caregiver identity, consent, delegation and proxy access are not implemented.
+
+## Requirement 6 — Kill the Clipboard (applicable)
+
+The app is patient-facing and includes a **SMART Health Link** demonstration.
+
+1. `ipsBundle()` in `index.html` assembles available synthetic patient information into an **IPS-style FHIR document Bundle**. This is assembled client-side because this sandbox does not support `Patient/$summary`; it is not a claim of formal IPS conformance.
+2. `createHealthLink()` encrypts the assembled summary and uploads the **encrypted** payload to a **public demonstration sharing service** at `api.vaxx.link`.
+3. `drawQr()` creates a QR code for the sharing link.
+4. A recipient can follow the link in a compatible [SMART Health Link viewer](https://viewer.tcpdev.org/) to retrieve/decrypt the shared synthetic summary. The link includes sensitive key material and should only be used here with synthetic data.
+
+This illustrates how reusable, structured information could reduce repeated patient form entry, but **the application does not implement intake/import into a receiving healthcare organization's systems**. The QR code is not direct access to the original FHIR server or EHR.
+
+## How to run the demonstration
+
+1. Open the [patient sign-in page](https://vanetrev.github.io/patient-appt-journey/launch.html).
+2. Complete patient standalone authorization in the **SMART Health IT R4 sandbox** using a synthetic patient.
+3. The browser returns to the dashboard at `index.html`; review available resources and use the health record navigation.
+4. Expand the fictional Appointment Journey and recognition preview to examine the future-workflow concept.
+5. Select **Create health link** under **Share**, then view the generated QR/link in a compatible viewer. This step depends on the public demonstration sharing service.
+
+If testing locally rather than on the published site, use a web server with an appropriate redirect URI rather than opening the HTML file directly from disk. No production patient credentials or records should be used.
+
+## Project files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | App home and OAuth redirect target. Shows an International Patient Summary and can create a SMART Health Link. |
-| `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
-| `health.html` | Static hosting smoke check. |
-| `.nojekyll` | Serves the files as-is on GitHub Pages. |
-| `README.md` | Publishing instructions and how to sign in. |
+| [launch.html](launch.html) | Standalone SMART OAuth launch and requested scopes |
+| [index.html](index.html) | OAuth callback, FHIR requests and rendering, appointment concept, encrypted SMART Health Link/QR code |
+| [health.html](health.html) | Static hosting check |
+| [.nojekyll](.nojekyll) | Allows GitHub Pages to serve project files as-is |
+| README.md | Project overview, requirements mapping, setup and limitations |
 
-## Publish and verify
+## References
 
-1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
-2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, open `launch.html` and sign in as a patient. The app opens `index.html` and shows the summary sections. **Create health link** encrypts the summary, hosts it on the public [SHL demo API](https://api.vaxx.link), and shows a QR code you can scan right away.
-
-| Page | Default GitHub Pages URL |
-| --- | --- |
-| App, after sign-in | `https://<owner>.github.io/<repo>/` |
-| Health check | `https://<owner>.github.io/<repo>/health.html` |
-| Patient sign-in | `https://<owner>.github.io/<repo>/launch.html` |
-
-These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-
-## Patient sign-in
-
-`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope includes `patient/Patient.read` plus the summary resources (AllergyIntolerance, Condition, MedicationRequest, Immunization, Observation). The sandbox does not implement `Patient/$summary`, so `index.html` assembles the [International Patient Summary](https://hl7.org/fhir/uv/ips/) in the browser. **Create health link** encrypts that document and hosts it on the public [SHL demo API](https://api.vaxx.link), then builds a [SMART Health Link](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) you can scan in the [viewer](https://viewer.tcpdev.org/). [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+- [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/)
+- [HL7 FHIR R4](https://hl7.org/fhir/R4/)
+- [HL7 International Patient Summary](https://hl7.org/fhir/uv/ips/)
+- [SMART Health Links specification](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html)
+- [CMS Kill the Clipboard initiative](https://www.cms.gov/health-tech-ecosystem/early-adopters/kill-the-clipboard)
