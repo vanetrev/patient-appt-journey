@@ -117,8 +117,10 @@
     .demo-form select,.demo-form textarea{width:100%;padding:.65rem;border:1px solid var(--line);border-radius:.55rem;color:var(--navy);background:white;font:inherit}
     .demo-feedback{background:#fffaf1;border-left:4px solid #dcac52;border-radius:.4rem;padding:.65rem;font-size:.87rem}
     .time-control{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
-    .time-control button{padding:.4rem .75rem;font-size:.82rem}
-    .time-control button[aria-pressed="false"]{background:#e7eff2;color:var(--navy)}
+    .time-control label{display:flex;align-items:center;gap:.45rem;font-size:.85rem;font-weight:700}
+    .time-control select{font:inherit;padding:.4rem .65rem;border:1px solid var(--line);border-radius:.5rem;color:var(--navy);background:white}
+    .time-control select:disabled{background:#f0f4f6;color:#6e7e8b}
+    .trend-filter-note{font-size:.78rem;color:var(--muted)}
     @media(max-width:710px){.care-team-grid{grid-template-columns:1fr}.nav{top:0}}
     @media(max-width:710px){.patient-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:710px){.cards{grid-template-columns:1fr}.brand{font-size:1.15rem}.status-pill{display:none}section{padding:1.1rem}}
@@ -198,9 +200,9 @@
       </section><section id="immunizations-section"><h2>Immunizations</h2>
       <div id="immunizations" class="year-groups" aria-label="Immunizations grouped by vaccine"></div>
       </section><section id="labs-section"><h2>Lab results</h2><p class="section-sub">Reference ranges are shown only when supplied by the health record. A result outside a range isn't a diagnosis.</p><div id="results" class="year-groups" aria-label="Laboratory results grouped by year"></div><p id="labs-note" class="muted" style="font-size:.8rem"></p><details><summary>Other recorded tests</summary><ul id="other-results"></ul></details></section><section id="pain-section"><h2>Pain level</h2><div id="pain-display"></div><details id="pain-history" class="year-group" style="margin-top:.9rem" hidden><summary>Previous pain assessments</summary><div id="pain-older" class="year-groups" style="padding:.6rem"></div></details></section></div>
-      <section id="bmi-section"><h2>BMI trends</h2><p class="section-sub">Historical BMI measurements (kg/m²)</p><div class="time-control" id="bmi-filters" role="group" aria-label="Filter BMI chart by time"><button type="button" data-period="all" aria-pressed="true">All</button><button type="button" data-period="year" aria-pressed="false">1 Year</button><button type="button" data-period="month" aria-pressed="false">1 Month</button></div><div id="bmi-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bmi-chart" class="bmi-svg" viewBox="0 0 720 280" aria-label="BMI trend" role="img" hidden></svg></div><p id="bmi-chart-status" class="muted" role="status"></p><h3 class="trend-subheading">Recorded BMI readings</h3><details class="year-group" style="margin-top:.8rem"><summary>View measurement history</summary><div id="bmi-history" class="year-groups" style="padding:.6rem" aria-label="BMI readings grouped by year"></div></details></section><section id="trend-section"><h2>Blood pressure trends</h2><p class="section-sub">Historical readings from FHIR Observation resources (mmHg)</p>
+      <section id="bmi-section"><h2>BMI trends</h2><p class="section-sub">Historical BMI measurements (kg/m²)</p><div class="time-control" id="bmi-filters" role="group" aria-label="Filter BMI chart by recorded year and month"><label>Year <select class="trend-year" aria-label="BMI year"><option value="">All years</option></select></label><label>Month <select class="trend-month" aria-label="BMI month" disabled><option value="">All months</option></select></label><span class="trend-filter-note">Select a year to explore months with recorded data.</span></div><div id="bmi-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bmi-chart" class="bmi-svg" viewBox="0 0 720 280" aria-label="BMI trend" role="img" hidden></svg></div><p id="bmi-chart-status" class="muted" role="status"></p><h3 class="trend-subheading">Recorded BMI readings</h3><details class="year-group" style="margin-top:.8rem"><summary>View measurement history</summary><div id="bmi-history" class="year-groups" style="padding:.6rem" aria-label="BMI readings grouped by year"></div></details></section><section id="trend-section"><h2>Blood pressure trends</h2><p class="section-sub">Historical readings from FHIR Observation resources (mmHg)</p>
         <div class="chart-legend" aria-hidden="true"><span><i class="swatch" style="background:#087f88"></i>Systolic</span><span><i class="swatch" style="background:#3267a8"></i>Diastolic</span></div>
-        <div class="time-control" id="bp-filters" role="group" aria-label="Filter blood pressure chart by time"><button type="button" data-period="all" aria-pressed="true">All</button><button type="button" data-period="year" aria-pressed="false">1 Year</button><button type="button" data-period="month" aria-pressed="false">1 Month</button></div><div id="bp-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bp-chart" viewBox="0 0 720 280" role="img" aria-label="Blood pressure trend chart" hidden></svg></div>
+        <div class="time-control" id="bp-filters" role="group" aria-label="Filter blood pressure chart by recorded year and month"><label>Year <select class="trend-year" aria-label="Blood pressure year"><option value="">All years</option></select></label><label>Month <select class="trend-month" aria-label="Blood pressure month" disabled><option value="">All months</option></select></label><span class="trend-filter-note">Select a year to explore months with recorded data.</span></div><div id="bp-reading" class="bp-reading" hidden></div><div class="chart-holder"><svg id="bp-chart" viewBox="0 0 720 280" role="img" aria-label="Blood pressure trend chart" hidden></svg></div>
         <p class="muted" id="bp-chart-status" role="status">Loading available observations…</p><h3 class="trend-subheading">Recorded blood pressure readings</h3><details class="year-group" style="margin-top:.8rem"><summary>View measurement history</summary><div id="bp-history" class="year-groups" style="padding:.6rem" aria-label="Blood pressure readings grouped by year"></div></details>
       </section>
       <section id="share-section">
@@ -239,7 +241,7 @@
       }));
     });
     document.querySelector(".clinic-link").addEventListener("click",()=>{document.getElementById("example-clinic-contact").open=true;});
-    setupTrendControls();
+
 
     FHIR.oauth2.ready()
       .then(loadSummary)
@@ -317,13 +319,13 @@
       showImmunizations(data.immunizations);
       const excluded=new Set(["39156-5","89270-3","8302-2","8306-3","29463-7","3141-9","85354-9","55284-4","8480-6","8462-4"]);
       showLabResults(obs.filter(o=>!isPainObservation(o)&&!codesOf(o).some(c=>excluded.has(c))));
-      renderPainScale(obs);renderBMITrend(obs);renderBloodPressureTrend(obs);
+      setupTrendControls(obs);renderPainScale(obs);renderBMITrend(obs);renderBloodPressureTrend(obs);
     }
 
     // Builds an SVG line chart only from dated, numeric FHIR Observation measurements.
     // A real historical trend requires at least two paired systolic/diastolic readings.
     function renderBloodPressureTrend(observations) {
-      const selectedRange=document.querySelector('#bp-filters [aria-pressed="true"]')?.dataset.period||"all";
+
       const chart = document.getElementById("bp-chart");
       const message = document.getElementById("bp-chart-status");
       const paired = [];
@@ -353,7 +355,7 @@
       });
       singles.forEach(p=>{if(Number.isFinite(p.sys)&&Number.isFinite(p.dia))(Number.isFinite(p.t)?paired:undated).push(p)});
       const data=[...new Map(paired.map(p=>[p.t+"|"+p.sys+"|"+p.dia,p])).values()].sort((a,b)=>a.t-b.t)
-        .filter(p=>inSelectedPeriod(p.t,selectedRange));
+        .filter(p=>matchesTrendDate(p.t,"bp-filters"));
       const bpRows=Array.from(new Map([...paired,...undated].map(p=>[(p.raw||"")+"|"+p.sys+"|"+p.dia,p])).values());
       // Unpaired systolic and diastolic observations can still be shown in the table.
       observedParts.forEach(p=>{
@@ -368,9 +370,9 @@
         .map(p=>[formatFHIRDate(p.raw)||"Not recorded",p.sys==null?"—":formatNumber(p.sys)+" mmHg",p.dia==null?"—":formatNumber(p.dia)+" mmHg"]),3);
       chart.replaceChildren();chart.setAttribute("hidden", "");
       const card=document.getElementById("bp-reading");card.hidden=true;
-      if(!data.length&&(!undated.length||selectedRange!=="all")){message.textContent=selectedRange==="all"?"No blood pressure readings available.":"No dated blood pressure readings in the selected period.";return}
+      if(!data.length&&(!undated.length||document.querySelector("#bp-filters .trend-year").value)){message.textContent="No paired blood pressure readings available for this selection.";return}
       if(data.length<2){
-        const latest=[...data,...(selectedRange==="all"?undated:[])].sort((a,b)=>(b.t||0)-(a.t||0))[0];
+        const latest=[...data,...(!document.querySelector("#bp-filters .trend-year").value?undated:[])].sort((a,b)=>(b.t||0)-(a.t||0))[0];
         card.replaceChildren();
         const value=document.createElement("div");value.className="bp-value";value.textContent=Math.round(latest.sys)+"/"+Math.round(latest.dia)+" mmHg";
         const date=document.createElement("p");date.textContent="Recorded: "+(formatFHIRDate(latest.raw)||"Not recorded");
@@ -417,7 +419,7 @@
       list.textContent = "";
       if (!items.length) {
         var empty = document.createElement("li");
-        empty.textContent = "None recorded";
+        empty.textContent = id==="allergies"?"No allergy records available from this source. This does not confirm no known allergies.":"No records available from this source.";
         list.appendChild(empty);
         return;
       }
@@ -586,30 +588,47 @@
       if(o.valueQuantity?.value==null)return false;const n=Number(o.valueQuantity.value);
       return Number.isFinite(n)&&n>=0&&n<=10&&(codesOf(o).some(c=>["72514-3","38208-5"].includes(c))||/pain (severity|score|level|intensity|rating)/i.test(codeText(o.code)));
     }
-    // Visual-only date filtering; complete FHIR history remains visible in expandable tables.
-    function inSelectedPeriod(timestamp,period){
-      if(period==="all")return true;
+    // The selectors use years and months actually represented by sandbox observations.
+    // History tables always retain all available records; only the chart is filtered.
+    function matchesTrendDate(timestamp,filterId){
       if(!Number.isFinite(timestamp))return false;
-      const now=Date.now();
-      const cutoff=new Date(now);
-      if(period==="month")cutoff.setDate(cutoff.getDate()-30);
-      else if(period==="year")cutoff.setFullYear(cutoff.getFullYear()-1);
-      else return true;
-      return timestamp>=cutoff.getTime()&&timestamp<=now;
+      const root=document.getElementById(filterId);
+      const year=root.querySelector(".trend-year").value;
+      const month=root.querySelector(".trend-month").value;
+      const date=new Date(timestamp);
+      return (!year||String(date.getUTCFullYear())===year)&&(!month||String(date.getUTCMonth()+1)===month);
     }
-    function setupTrendControls(){
-      for(const [id,render] of [["bmi-filters",renderBMITrend],["bp-filters",renderBloodPressureTrend]]){
-        const bar=document.getElementById(id);
-        bar.addEventListener("click",event=>{
-          const pressed=event.target.closest("button[data-period]");
-          if(!pressed||!bar.contains(pressed))return;
-          bar.querySelectorAll("button").forEach(button=>button.setAttribute("aria-pressed",button===pressed?"true":"false"));
-          if(summary?.results)render(summary.results);
-        });
-      }
+    function configureTrendFilter(filterId,dates,render){
+      const root=document.getElementById(filterId);
+      const yearSelect=root.querySelector(".trend-year");
+      const monthSelect=root.querySelector(".trend-month");
+      const numericDates=dates.filter(Number.isFinite);
+      const years=[...new Set(numericDates.map(t=>new Date(t).getUTCFullYear()))].sort((a,b)=>b-a);
+      yearSelect.replaceChildren(new Option("All years",""));
+      years.forEach(y=>yearSelect.add(new Option(String(y),String(y))));
+      const updateMonths=()=>{
+        const year=yearSelect.value;
+        monthSelect.replaceChildren(new Option("All months",""));
+        monthSelect.disabled=!year;
+        if(year){
+          const months=[...new Set(numericDates.filter(t=>String(new Date(t).getUTCFullYear())===year).map(t=>new Date(t).getUTCMonth()+1))].sort((a,b)=>a-b);
+          months.forEach(m=>monthSelect.add(new Option(new Date(Date.UTC(2000,m-1,1)).toLocaleString("en-US",{month:"long",timeZone:"UTC"}),String(m))));
+        }
+      };
+      yearSelect.addEventListener("change",()=>{updateMonths();render();});
+      monthSelect.addEventListener("change",render);
+      updateMonths();
+    }
+    function setupTrendControls(observations){
+      const bmiDates=observations.filter(o=>o.status!=="entered-in-error"&&isBMIObservation(o)&&o.valueQuantity?.value!=null&&Number.isFinite(Number(o.valueQuantity.value)))
+        .map(o=>Date.parse(observationDate(o)));
+      const bpCodes=new Set(["85354-9","55284-4","8480-6","8462-4"]);
+      const bpDates=observations.filter(o=>o.status!=="entered-in-error"&&codesOf(o).some(c=>bpCodes.has(c))).map(o=>Date.parse(observationDate(o)));
+      configureTrendFilter("bmi-filters",bmiDates,()=>renderBMITrend(observations));
+      configureTrendFilter("bp-filters",bpDates,()=>renderBloodPressureTrend(observations));
     }
     function renderBMITrend(obs){
-      const selectedRange=document.querySelector('#bmi-filters [aria-pressed="true"]')?.dataset.period||"all";
+      
       const svg=document.getElementById("bmi-chart"),card=document.getElementById("bmi-reading"),status=document.getElementById("bmi-chart-status");
       svg.replaceChildren();svg.setAttribute("hidden", "");card.hidden=true;
       const samples=obs.filter(o=>o.status!=="entered-in-error"&&o.valueQuantity?.value!=null&&isBMIObservation(o)&&Number.isFinite(Number(o.valueQuantity.value)))
@@ -617,10 +636,10 @@
       showTrendRows("bmi-history",samples.slice().sort((a,b)=>(Number.isFinite(b.t)?b.t:-Infinity)-(Number.isFinite(a.t)?a.t:-Infinity))
         .map(d=>[formatFHIRDate(d.raw)||"Not recorded",formatNumber(d.v)]),2);
       if(!samples.length){status.textContent="No recorded BMI measurements available.";return}
-      const dates=samples.filter(o=>Number.isFinite(o.t)&&inSelectedPeriod(o.t,selectedRange)).sort((a,b)=>a.t-b.t);
-      if(!dates.length&&selectedRange!=="all"){status.textContent="No dated BMI readings in the selected period.";return}
+      const dates=samples.filter(o=>Number.isFinite(o.t)&&matchesTrendDate(o.t,"bmi-filters")).sort((a,b)=>a.t-b.t);
+      if(!dates.length&&document.querySelector("#bmi-filters .trend-year").value){status.textContent="No dated BMI readings in the selected period.";return}
       if(dates.length<2){
-        const latest=(selectedRange==="all"?samples:dates).slice().sort((a,b)=>(b.t||0)-(a.t||0))[0];
+        const latest=(!document.querySelector("#bmi-filters .trend-year").value?samples:dates).slice().sort((a,b)=>(b.t||0)-(a.t||0))[0];
         card.textContent="BMI: "+formatNumber(latest.v)+" kg/m² — "+(formatFHIRDate(latest.raw)||"Date not recorded");
         card.hidden=false;status.textContent="At least two dated measurements are needed for a BMI trend.";return;
       }
