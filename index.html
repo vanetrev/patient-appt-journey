@@ -137,6 +137,24 @@
           <li><details><summary>Check-out — not started</summary><p class="journey-time">No timestamp</p><p>The patient has not finished the visit in this fictional example.</p></details></li>
         </ol>
         <p class="muted">Future concept: connect FHIR Appointment and Encounter records where supported, plus separately authorized imaging workflow milestones from operational systems.</p>
+        <section class="care-team-section" aria-labelledby="care-heading">
+          <div class="journey-head"><h2 id="care-heading">Your Care Team</h2><span class="demo-pill">Fictional team and feedback</span></div>
+          <p class="section-sub">Recognize someone who made a difference during this example appointment.</p>
+          <div class="care-team-grid">
+            <div class="care-person"><div class="care-avatar">JM</div><div><strong>Jessica M.</strong><div><span>Registration</span></div></div></div>
+            <div class="care-person"><div class="care-avatar">AR</div><div><strong>Alex R.</strong><div><span>Nurse</span></div></div></div>
+            <div class="care-person"><div class="care-avatar">ST</div><div><strong>Sarah T.</strong><div><span>MRI Technologist</span></div></div></div>
+            <div class="care-person"><div class="care-avatar">DL</div><div><strong>Daniel L.</strong><div><span>Patient Transport</span></div></div></div>
+          </div>
+          <form id="recognition-form" class="demo-form">
+            <label for="recognition-staff">Recognize your care team</label>
+            <select id="recognition-staff" required><option value="">Choose team member</option><option>Jessica M. — Registration</option><option>Alex R. — Nurse</option><option>Sarah T. — MRI Technologist</option><option>Daniel L. — Patient Transport</option></select>
+            <label for="recognition-note">Your message (example only)</label>
+            <textarea id="recognition-note" maxlength="500" placeholder="Thank you for making me feel comfortable during my visit..." required></textarea>
+            <button type="submit">Preview Recognition</button>
+            <p class="demo-feedback" id="recognition-status" role="status">Demonstration only. No feedback is submitted, saved, or sent to staff. Please use fictional messages only.</p>
+          </form>
+        </section>
       </section>
       <div class="cards" id="record-sections">
       <section><h2>Problems</h2>
@@ -171,6 +189,14 @@
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
+
+    document.getElementById("recognition-form").addEventListener("submit",function(event){
+      event.preventDefault();
+      const staff=document.getElementById("recognition-staff").value;
+      const note=document.getElementById("recognition-note").value.trim();
+      const status=document.getElementById("recognition-status");
+      status.textContent=staff&&note?"Example preview for "+staff+": “"+note+"” — Not submitted or saved.":"Choose a fictional staff member and enter an example message.";
+    });
 
     FHIR.oauth2.ready()
       .then(loadSummary)
@@ -645,20 +671,43 @@
     function formatFHIRDate(s){const m=typeof s==="string"&&s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[2]+"/"+m[3]+"/"+m[1]:""}
     function codesOf(o){return(o.code?.coding||[]).map(c=>c.code)}
     function showImmunizations(items){
-      const body=document.getElementById("immunizations");body.replaceChildren();
-      const sorted=items.slice().sort((a,b)=>(Date.parse(b.occurrenceDateTime)||0)-(Date.parse(a.occurrenceDateTime)||0));
-      if(!sorted.length){const cell=body.insertRow().insertCell();cell.colSpan=3;cell.textContent="No immunizations recorded.";return}
-      sorted.forEach(o=>{
-        const row=body.insertRow();
-        [codeText(o.vaccineCode)||"Vaccine not specified",formatFHIRDate(o.occurrenceDateTime)||"Not recorded",o.status?o.status.replace(/-/g," "):"Not recorded"]
-          .forEach(value=>row.insertCell().textContent=value);
+      const root=document.getElementById("immunizations");root.replaceChildren();
+      if(!items.length){const p=document.createElement("p");p.textContent="No immunization records available.";root.append(p);return}
+      const groups=new Map();
+      items.forEach(item=>{
+        const code=(item.vaccineCode?.coding||[])[0];
+        // Group only by exact coding system and code; never merge by vague display labels.
+        const key=code?.system&&code?.code?code.system+"|"+code.code:"unidentified|"+(item.id||"unknown");
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(item);
+      });
+      [...groups.values()].sort((a,b)=>codeText(a[0].vaccineCode).localeCompare(codeText(b[0].vaccineCode))).forEach((group,i)=>{
+        group.sort((a,b)=>(Date.parse(b.occurrenceDateTime)||0)-(Date.parse(a.occurrenceDateTime)||0));
+        const details=document.createElement("details");details.className="year-group";details.open=i===0;
+        const heading=document.createElement("summary");
+        const title=document.createElement("span");title.textContent=codeText(group[0].vaccineCode)||"Vaccine not specified";
+        const count=document.createElement("span");count.className="year-count";count.textContent=group.length+" "+(group.length===1?"record":"records");
+        heading.append(title,count);
+        const wrap=document.createElement("div");wrap.className="table-wrap";
+        const table=document.createElement("table");table.className="immunization-table";
+        const thead=document.createElement("thead");const tr=document.createElement("tr");
+        ["Administration date","Status"].forEach(t=>{const th=document.createElement("th");th.textContent=t;tr.append(th)});
+        thead.append(tr);
+        const tbody=document.createElement("tbody");
+        group.forEach(item=>{
+          const row=document.createElement("tr");
+          [formatFHIRDate(item.occurrenceDateTime)||"Not recorded",item.status?capitalize(item.status.replace(/-/g," ")):"Not recorded"].forEach(v=>{const cell=document.createElement("td");cell.textContent=v;row.append(cell)});
+          tbody.append(row);
+        });
+        table.append(thead,tbody);wrap.append(table);details.append(heading,wrap);root.append(details);
       });
     }
     function renderPainScale(observations){
-      const root=document.getElementById("pain-display");root.replaceChildren();
+      const root=document.getElementById("pain-display"),older=document.getElementById("pain-older"),history=document.getElementById("pain-history");
+      root.replaceChildren();older.replaceChildren();history.hidden=true;
       const matches=observations.filter(o=>o.status!=="entered-in-error"&&isPainObservation(o)).sort((a,b)=>(Date.parse(observationDate(b))||0)-(Date.parse(observationDate(a))||0));
       if(!matches.length){root.textContent="No recorded numeric pain assessment available.";return}
-      matches.forEach(o=>{
+      function painRow(o){
         const n=Number(o.valueQuantity.value),block=document.createElement("div");block.className="pain-entry";
         const title=document.createElement("div");title.className="pain-title";
         const date=document.createElement("strong");date.textContent=formatFHIRDate(observationDate(o))||"Date not recorded";
@@ -666,9 +715,29 @@
         const track=document.createElement("div");track.className="pain-track";track.setAttribute("role","img");track.setAttribute("aria-label","Recorded pain score "+formatNumber(n)+" out of 10");
         const marker=document.createElement("span");marker.className="pain-marker";marker.style.left=(n*10)+"%";track.append(marker);
         const labels=document.createElement("div");labels.className="pain-labels";
-        for(const item of ["0 — No pain","10 — Worst pain"]){const label=document.createElement("span");label.textContent=item;labels.append(label)}
-        block.append(title,track,labels);root.append(block);
-      });
+        for(const text of ["0 — No pain","10 — Worst pain"]){const label=document.createElement("span");label.textContent=text;labels.append(label)}
+        block.append(title,track,labels);return block;
+      }
+      root.append(painRow(matches[0]));
+      if(matches.length>1){
+        history.hidden=false;
+        const groups=new Map();
+        matches.slice(1).forEach(o=>{
+          const date=formatFHIRDate(observationDate(o)),year=yearForDate(date);
+          if(!groups.has(year))groups.set(year,[]);
+          groups.get(year).push(o);
+        });
+        [...groups].sort(([a],[b])=>a==="Date not recorded"?1:b==="Date not recorded"?-1:Number(b)-Number(a)).forEach(([year,records])=>{
+          const details=document.createElement("details");details.className="year-group";
+          const summary=document.createElement("summary");
+          const label=document.createElement("span");label.textContent=year;
+          const count=document.createElement("span");count.className="year-count";count.textContent=records.length+" assessments";
+          summary.append(label,count);
+          const wrap=document.createElement("div");wrap.style.padding=".5rem .9rem";
+          records.forEach(o=>wrap.append(painRow(o)));
+          details.append(summary,wrap);older.append(details);
+        });
+      }
     }
     // Format presentation values only. Keep original FHIR data unchanged.
     function measurementDisplay(o){
