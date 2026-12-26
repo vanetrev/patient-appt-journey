@@ -35,9 +35,10 @@ My Health Snapshot is a patient-facing web application that retrieves **syntheti
 2. The SMART client library automatically redirects you to the SMART Health IT R4 sandbox. Follow its patient standalone sign-in/authorization prompts and select a **synthetic patient**; proceed with authorization if prompted.
 3. On success, the browser returns to the published `index.html` page, where the SMART client library completes the authorization-code exchange as needed and requests patient-scoped FHIR resources.
 4. **Successful launch:** You should see **My Health Snapshot**, a patient greeting and overview, and dashboard navigation for **Overview, Appointment Journey, Health Records, and Share**. Health Record sections show the information available for your selected synthetic patient; the exact amount of data varies by patient.
-5. Use **Health Records** to review or filter available problems, allergies, medication orders, immunizations, observations, BMI, and blood pressure. If a particular section has no data, it may display an availability message rather than a measurement.
-6. Explore **Appointment Journey** to see fictional example milestones, clinic contact details, a fictional care team, and a recognition preview that does not submit or save anything.
-7. Under **Share**, click **Create health link** to create an encrypted SMART Health Link and QR code from available **synthetic** health information. Follow the generated viewer link or scan the QR code in a compatible viewer to see what a recipient can open. This step depends on the availability of the public SHL demo service.
+5. **Quick functional test:** Click **Health Records** → **BMI Trends** (or **BP Trends**). Locate the **Year** dropdown, select a year offered by the app, and then select a month if available. The graph should show readings for that selection, or a clear message if it has insufficient measurements for a line. Click **View measurement history** to see dated readings grouped by year. The year/month options are populated from the selected synthetic patient's available records, so their exact values will vary.
+6. You can also visit **Health Records** → **Medications**, change **Status** from **Active** to **All**, and see all available medication-order records (or the no-records message if that synthetic patient has none).
+7. Explore **Appointment Journey** to see fictional example milestones, clinic contact details, a fictional care team, and a recognition preview that does not submit or save anything.
+8. Under **Share**, click **Create health link** to create an encrypted SMART Health Link and QR code from available **synthetic** health information. Follow the generated viewer link or scan the QR code in a compatible viewer to see what a recipient can open. This step depends on the availability of the public SHL demo service.
 
 **If launch fails:** Start again from `launch.html` rather than opening `index.html` in a new unauthenticated browser session. Ensure browser JavaScript and the external sandbox authorization page are allowed. The health check at https://vanetrev.github.io/patient-appt-journey/health.html can help distinguish basic hosting availability from an authorization or external-service problem. Sandbox availability, synthetic patient datasets, and the demonstration SHL service are external dependencies.
 
@@ -64,20 +65,24 @@ These instructions describe the GitHub Pages deployment. Local development uses 
 
 The authorized session supplies `client.patient.id`; `loadSummary(client)` in [index.html](index.html) uses that patient identifier for related searches. `client.patient.read()` retrieves the `Patient` resource. `search(client, type, patientId)` issues requests such as `Observation?patient=<authorized-patient-id>&_count=100` through `client.request()`, verifies FHIR `Bundle` responses, extracts `entry[].resource`, and follows available pagination links (up to ten pages). `Promise.all()` initiates the resource requests concurrently and `showSummary()` renders the resulting information.
 
-| FHIR resource | How the app uses it |
-| --- | --- |
-| `Patient` | Name, gender, date of birth, age |
-| `Condition` | Problems, status, dates |
-| `AllergyIntolerance` | Available allergy records; absence of returned records does not prove no known allergies |
-| `MedicationRequest` | Medication order details and statuses; an active order does not confirm current use |
-| `Immunization` | Vaccine administrations grouped by matching coded vaccine identity |
-| `Observation` | Height, weight, laboratory results, pain scores, historical BMI and blood pressure |
+| FHIR resource | Example authorized request | How the response is used |
+| --- | --- | --- |
+| `Patient` | `GET Patient/{patientId}` through `client.patient.read()` | Name, gender, date of birth, age |
+| `Condition` | `GET Condition?patient={patientId}&_count=100` | Problems, clinical status, onset/recorded dates |
+| `AllergyIntolerance` | `GET AllergyIntolerance?patient={patientId}&_count=100` | Available allergy records; an empty search does **not** establish no known allergies |
+| `MedicationRequest` | `GET MedicationRequest?patient={patientId}&_count=100` | Medication orders, ordered dates, recorded order status |
+| `Immunization` | `GET Immunization?patient={patientId}&_count=100` | Vaccine administrations grouped by matching coding and expandable dates |
+| `Observation` | `GET Observation?patient={patientId}&_count=100` | Height, weight, laboratory values, pain scores, BMI and blood pressure history |
+
+`{patientId}` is supplied by the authorized SMART session, not typed by the reviewer. These examples reflect the actual `search()` request pattern. FHIR data is linked through the selected patient context, and observation records are further interpreted according to their codes and dates.
 
 The appointment milestones and staff recognition concept are **not** retrieved from the FHIR server.
 
 ## Requirement 3 — SMART authorization workflow and settings
 
 [launch.html](launch.html) configures a **patient standalone launch**, not an EHR launch. The patient starts at `launch.html`, and the synthetic patient context is selected during sandbox authorization.
+
+**SMART SDK:** The app loads the browser bundle of **`fhirclient@3.0.1`** (SMART JavaScript client) from jsDelivr in both `launch.html` and `index.html`. Rather than implementing OAuth redirects and token requests manually, it calls `FHIR.oauth2.authorize()` and `FHIR.oauth2.ready()`. The library implements the browser-based SMART authorization-code flow, including its supported PKCE handling, state management, token exchange, and authorized FHIR request handling. `launch.html` supplies the public configuration; the library handles the protocol details. The application does **not** store a client secret in the source.
 
 | Mandatory component | Implementation |
 | --- | --- |
@@ -95,7 +100,7 @@ The appointment milestones and staff recognition concept are **not** retrieved f
 
 The UI uses grouped sections, filters, human-readable labels, formatted dates, familiar measurement units where applicable, and graphs based on **dated FHIR observations**, not fabricated values. Time filters list years/months represented by retrieved data. Raw clinical record values are not changed by display conversions.
 
-Where information is absent, the interface indicates that records or reference ranges are unavailable rather than inventing findings. **No allergy records returned is not equivalent to a confirmed “no known allergies.”** Lab reference ranges are displayed only when supplied by the record, and an out-of-range value is not itself a diagnosis. Some results, histories, or resources may be incomplete.
+Where information is absent, the interface indicates that records or reference ranges are unavailable rather than inventing findings. A status filter can also show **“No matching records”** when available records exist but none meet the selected status. An unavailable or insufficient dated BMI/BP series is explained instead of plotted with invented readings. A FHIR retrieval or authorization failure is surfaced as an error rather than silently treated as a confirmed negative clinical finding. **No allergy records returned is not equivalent to a confirmed “no known allergies.”** Lab reference ranges are displayed only when supplied by the record, and an out-of-range value is not itself a diagnosis. Some results, histories, or resources may be incomplete.
 
 ## Requirement 5 — Responsible development and limitations
 
