@@ -11,6 +11,38 @@ My Health Snapshot is a patient-facing web application that retrieves **syntheti
 
 > **Demonstration only.** All clinical information is synthetic sandbox data, and the appointment timeline, clinic contact details, staff profiles, and recognition preview are fictional. This is not a production clinical application.
 
+## Launch instructions — start here
+
+**First URL to open:** https://vanetrev.github.io/patient-appt-journey/launch.html
+
+**Sandbox / launcher:** The app uses the **SMART Health IT R4 sandbox** at `launch.smarthealthit.org`. You do **not** need to configure or open a separate SMART Launcher manually: the published `launch.html` page initiates the sandbox authorization itself.
+
+**Launch mode:** **Patient standalone** (not EHR launch). Choose a synthetic patient when the sandbox authorization screen asks you to do so.
+
+**Public configuration (already supplied in the application):**
+
+| Setting | Value / explanation |
+| --- | --- |
+| Client ID | `my_web_app` (public client ID, not a secret) |
+| FHIR server (`iss`) | Constructed automatically by `launch.html` for the SMART Health IT R4 simulation; no manual server URL entry required |
+| Redirect URI | `https://vanetrev.github.io/patient-appt-journey/index.html` (the relative `index.html` setting in the code resolves to this published URL) |
+| Requested scopes | `launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read` |
+| Client secret / credentials | No client secret is required for this public sandbox demo; use the sandbox's **synthetic patient authorization flow**, not personal healthcare credentials |
+
+**Launch steps, in order:**
+
+1. Open the **first URL** above in a browser with JavaScript enabled. The page should say **“Starting patient sign-in…”**.
+2. The SMART client library automatically redirects you to the SMART Health IT R4 sandbox. Follow its patient standalone sign-in/authorization prompts and select a **synthetic patient**; proceed with authorization if prompted.
+3. On success, the browser returns to the published `index.html` page, where the SMART client library completes the authorization-code exchange as needed and requests patient-scoped FHIR resources.
+4. **Successful launch:** You should see **My Health Snapshot**, a patient greeting and overview, and dashboard navigation for **Overview, Appointment Journey, Health Records, and Share**. Health Record sections show the information available for your selected synthetic patient; the exact amount of data varies by patient.
+5. Use **Health Records** to review or filter available problems, allergies, medication orders, immunizations, observations, BMI, and blood pressure. If a particular section has no data, it may display an availability message rather than a measurement.
+6. Explore **Appointment Journey** to see fictional example milestones, clinic contact details, a fictional care team, and a recognition preview that does not submit or save anything.
+7. Under **Share**, click **Create health link** to create an encrypted SMART Health Link and QR code from available **synthetic** health information. Follow the generated viewer link or scan the QR code in a compatible viewer to see what a recipient can open. This step depends on the availability of the public SHL demo service.
+
+**If launch fails:** Start again from `launch.html` rather than opening `index.html` in a new unauthenticated browser session. Ensure browser JavaScript and the external sandbox authorization page are allowed. The health check at https://vanetrev.github.io/patient-appt-journey/health.html can help distinguish basic hosting availability from an authorization or external-service problem. Sandbox availability, synthetic patient datasets, and the demonstration SHL service are external dependencies.
+
+These instructions describe the GitHub Pages deployment. Local development uses a web server and a matching allowed redirect URI; opening the HTML files directly from disk is not an equivalent SMART launch.
+
 ## Requirement 1 — Purpose, users, and improvements
 
 **Intended users:** Patients reviewing their available records. A future caregiver-facing use case is explored through the Appointment Journey concept; caregiver authorization is not implemented.
@@ -85,16 +117,6 @@ The app is patient-facing and includes a **SMART Health Link** demonstration.
 4. A recipient can follow the link in a compatible [SMART Health Link viewer](https://viewer.tcpdev.org/) to retrieve/decrypt the shared synthetic summary. The link includes sensitive key material and should only be used here with synthetic data.
 
 This illustrates how reusable, structured information could reduce repeated patient form entry, but **the application does not implement intake/import into a receiving healthcare organization's systems**. The QR code is not direct access to the original FHIR server or EHR.
-
-## How to run the demonstration
-
-1. Open the [patient sign-in page](https://vanetrev.github.io/patient-appt-journey/launch.html).
-2. Complete patient standalone authorization in the **SMART Health IT R4 sandbox** using a synthetic patient.
-3. The browser returns to the dashboard at `index.html`; review available resources and use the health record navigation.
-4. Expand the fictional Appointment Journey and recognition preview to examine the future-workflow concept.
-5. Select **Create health link** under **Share**, then view the generated QR/link in a compatible viewer. This step depends on the public demonstration sharing service.
-
-If testing locally rather than on the published site, use a web server with an appropriate redirect URI rather than opening the HTML file directly from disk. No production patient credentials or records should be used.
 
 ## Project files
 
